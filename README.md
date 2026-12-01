@@ -6,6 +6,7 @@ Improve a skill or repository through proposed changes, evaluation in a Git work
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Languages](https://img.shields.io/badge/Languages-EN%20%2F%20CN-blue?style=flat)](README_CN.md)
 [![Roadmap](https://img.shields.io/badge/Roadmap-v0.1.0-purple?style=flat)](ROADMAP.md)
+[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
 
 [English](README.md) | [中文版](README_CN.md)
 
@@ -133,6 +134,10 @@ and selfboot. [Evaluation](reference/evaluation.md) defines accepted evidence.
 For changes to the tool or a target, record the affected documentation, finish it
 before reviewing the candidate, and hand off the exact reviewed revision and
 checks. See [documentation lifecycle](reference/maintenance.md).
+
+## Acknowledgements and Citation
+
+Built with [skill-smith](https://github.com/DaizeDong/skill-smith) v0.2.0. The scaffold and conformance checks come from skill-smith (MIT); self-evolve keeps its own [LICENSE](LICENSE). To cite self-evolve, use [CITATION.cff](CITATION.cff) ("Cite this repository" on GitHub).
 
 ## License
 

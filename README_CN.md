@@ -6,6 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Languages](https://img.shields.io/badge/Languages-EN%20%2F%20CN-blue?style=flat)](README.md)
 [![Roadmap](https://img.shields.io/badge/Roadmap-v0.1.0-purple?style=flat)](ROADMAP.md)
+[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
 
 [English](README.md) | [中文版](README_CN.md)
 
@@ -115,6 +116,10 @@ python -m tools.sie.cli status --target <target> --run-id <id>
 
 修改工具或目标时，记录哪些文档受影响，在候选评审前完成更新，交付评审所用的准确版本和检查结果。
 详见[文档维护流程](reference/maintenance.md)。
+
+## 致谢与引用
+
+本仓库用 [skill-smith](https://github.com/DaizeDong/skill-smith) v0.2.0 构建。脚手架和规范检查来自 skill-smith（MIT）；self-evolve 使用自己的 [LICENSE](LICENSE)。引用 self-evolve 请用 [CITATION.cff](CITATION.cff)（GitHub 上的 "Cite this repository"）。
 
 ## 许可
 
