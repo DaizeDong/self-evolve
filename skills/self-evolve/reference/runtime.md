@@ -14,7 +14,7 @@ companion repository is selected. Discovery order is:
 There is no home-directory candidate. Sibling candidates still require a Git
 worktree and the same `data/` layout.
 An invalid explicit selection fails; it never falls through to another store.
-When switching A to B, clear inherited DATA_DIR and CONFIG_DIR before setting
+When switching A to B, clear inherited DATA_DIR before setting
 CONFIG to B, or set DATA_DIR explicitly to B's `data/`. Use `doctor` to inspect
 the resolved `private_data.path` before `init`; repeat for A to verify switching
 back. This is storage selection, with no separate settings migration or registry.
@@ -32,7 +32,7 @@ their Git ownership; they are never silently moved or removed. Review their
 active dependencies before an explicit `git worktree move` to the new layout,
 and reconcile frozen profile paths before resuming. Legacy nested candidates
 remain a visible companion inventory exception until that migration is complete.
-Storage and retention are defined in [DATA.md](../DATA.md).
+Storage and retention are defined in [storage.md](storage.md).
 
 Before writing, the runtime checks paths only: no receipt, no remote lookup and
 no Git process. The destination
@@ -52,8 +52,9 @@ also be configured privately when factual verification is needed.
 
 ## CLI
 
-Use `python -m tools.sie.cli` from the repository, or
-`python <absolute-skill-path>/tools/sie_cli.py` from any cwd.
+Use `python -m tools.sie.cli` from the repository root, or
+`python <repo>/tools/sie_cli.py` from any cwd, where `<repo>` is the plugin or checkout
+root (two levels above this skill's SKILL.md).
 
 | Command | Required arguments | Behavior |
 | --- | --- | --- |
@@ -91,7 +92,7 @@ Run options:
 gates still apply. No `review`, `land`, or `diff` CLI command is implemented.
 Use the returned verdict and evidence, not process success alone, to report results.
 
-## Proposals and model calls
+## Proposals and Model Calls
 
 The builtin proposer converts supplied `file_rel` and `fix_content` into
 proposals; it does not discover new repairs. Serial reflection preserves prior
@@ -114,9 +115,8 @@ prove independence; insufficient independence remains an explicit failure.
 
 Malformed results, missing artifacts, and backend failures remain visible even
 when a fallback yields no proposals. Failure to preserve this evidence stops the caller.
-Legacy JavaScript launchers are disabled.
 
-## Resume and recovery
+## Resume and Recovery
 
 The loop derives state from append-only events and freezes the target profile on
 its first run. Resume reuses that profile, recorded reflections, accepted versions,
@@ -145,7 +145,7 @@ snapshots cannot be overwritten. Scores and per-task records are stored separate
 Rollback writes a recovery copy at archive `current/`. It does not change the
 target branch or replace the candidate worktree.
 
-## Selfboot and isolation
+## Selfboot and Isolation
 
 `--self` materializes decision code from the base revision, checks its digests,
 and gives the frozen grader and acceptor to a Supervisor. The same canonical
@@ -167,7 +167,7 @@ Pytest grading has a finite positive timeout, default 600 seconds, configured by
 Timeouts remain unavailable observations. Terminating the direct pytest child
 does not establish containment of arbitrary descendant processes.
 
-## Implementation map
+## Implementation Map
 
 | Concern | Source |
 | --- | --- |

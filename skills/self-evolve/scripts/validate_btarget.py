@@ -14,11 +14,11 @@ import os
 from pathlib import Path
 import sys
 
-_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 
-from scripts.setup_btarget_repo import _artifact_content
+from setup_btarget_repo import _artifact_content
 from tools.sie.profile import run_profile
 from tools.sie import anchors as _anchors
 from tools.sie.backends import llm as _llm

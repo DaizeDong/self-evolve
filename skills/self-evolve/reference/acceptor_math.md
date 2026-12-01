@@ -97,7 +97,7 @@ where `σ` is the population standard deviation of the current round's diffs (`s
 **A and B do not use this scaling:**
 
 - **A** bets on the raw binary diffs; they are already bounded to {-1, 0, +1}.
-- **B** bets on per-anchor marginal gain, which is an objective quantity, so it is deliberately left unscaled (the B branch is annotated `不走 _scale_subjective` in the code). B applies instead, in order: optional same-source de-correlation downweighting (`_decorrelate_downweight`), an input clip of each diff to [-1, 1], and finally a clamp of the **resulting e-value** to `evalue_max_step`, whose default on that path is `1e6`, i.e. effectively off unless set lower. Same parameter name as the C path, different default and different meaning; see §9.
+- **B** bets on per-anchor marginal gain, which is an objective quantity, so it is deliberately left unscaled (the B branch skips `_scale_subjective` in the code). B applies instead, in order: optional same-source de-correlation downweighting (`_decorrelate_downweight`), an input clip of each diff to [-1, 1], and finally a clamp of the **resulting e-value** to `evalue_max_step`, whose default on that path is `1e6`, i.e. effectively off unless set lower. Same parameter name as the C path, different default and different meaning; see §9.
 
 ## 8. confseq → ONS Fallback Strategy
 
@@ -115,12 +115,12 @@ e_value = max(mart)
 Adapts the betting fraction λ using Online Newton Step:
 ```
 Initialize: wealth=1, λ=0, A=0 (sum sq grads), b=0 (sum grads)
-LAM_MAX = 2 - 1e-6  # 收紧上界，见下文
+LAM_MAX = 2 - 1e-6  # tightened upper bound, see below
 For each d_t:
     u_t = 0.5*(d_t + 1)
     payoff_t = u_t - 0.5
     lam_safe_t = clip(λ_t, 0, LAM_MAX)
-    factor_t = 1 + lam_safe_t * payoff_t   # 恒 > 0，无需 max(1e-10, ...)
+    factor_t = 1 + lam_safe_t * payoff_t   # always > 0; no max(1e-10, ...) needed
     W_t = W_{t-1} * factor_t
     g_t = payoff_t / factor_t              # gradient of log-wealth
     A ← A + g_t²
@@ -131,18 +131,23 @@ path_max = max(W_1, ..., W_n)             # returned as the legacy evalue field
 
 ONS chooses nonnegative λ_t from prior observations. Together with bounded payoffs, positive factors and the conditional null in §1, this yields a nonnegative supermartingale for that process; equality in the conditional null gives a martingale. Ville then controls its boundary-crossing probability. The observation model and repeated fresh proposal tests still require separate justification.
 
-### λ 的取值范围与正财富保证
+### λ Range and Positive Wealth
 
-λ 限于 `[0, 2−δ]`，保证负收益不能增加财富，同时让 `factor` 保持正数。代码直接使用 `factor = 1+λ·payoff`，不对它另做截断。若允许 λ=2，在 payoff=-0.5 时就会得到 factor=0；事后把它改成一个小正数，会改变财富更新公式和相应的 ONS 梯度，原来的统计论证便不再适用。
+λ is limited to `[0, 2−δ]`, so a negative payoff can never increase wealth and `factor` stays
+positive. The code uses `factor = 1+λ·payoff` directly, with no separate truncation. Allowing λ=2
+would give factor=0 at payoff=-0.5; replacing that afterwards with a small positive number would
+change the wealth update and its ONS gradient, and the statistical argument would no longer hold.
 
-**本实现收紧 λ-clip，不截断 factor：**
-- `LAM_MAX = 2 − 1e-6 = 1.999999`（代码：`tools/sie/acceptor.py` 的 `_LAM_MAX`）
-- 最坏情况 λ = LAM_MAX、payoff = -0.5：factor = 1 - LAM_MAX·0.5
-  - 最小值 = 0.0000005 = 5×10⁻⁷ > 0，恒正
-- λ 远离上界时，factor 的下界更大，ONS 梯度也更小
-- ONS 梯度 g = payoff/factor 在所有可能输入下有限，财富更新自洽
+**The implementation tightens the λ clip and never truncates the factor:**
+- `LAM_MAX = 2 − 1e-6 = 1.999999` (code: `_LAM_MAX` in `tools/sie/acceptor.py`)
+- Worst case λ = LAM_MAX, payoff = -0.5: factor = 1 - LAM_MAX·0.5
+  - Minimum = 0.0000005 = 5×10⁻⁷ > 0, always positive
+- Away from the upper bound, the factor's lower bound is larger and the ONS gradient smaller
+- The ONS gradient g = payoff/factor is finite for every possible input, so the wealth update is consistent
 
-**前提分开检查：** factor 恒 > 0 只能保证 wealth 为正。超鞅性质还需要非负、可预测的下注，以及条件均值 `E[u_t | F_{t-1}] ≤ 0.5`；满足这些前提后才能使用 Ville 不等式。
+**Check the premises separately:** a positive factor only guarantees positive wealth. The
+supermartingale property also needs nonnegative, predictable bets and the conditional mean
+`E[u_t | F_{t-1}] ≤ 0.5`; only then does Ville's inequality apply.
 
 ## 9. Params Reference
 

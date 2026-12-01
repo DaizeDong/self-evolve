@@ -4,7 +4,7 @@ An accepted result needs comparable parent and candidate measurements, valid
 inputs, and every applicable acceptance gate. Valid JSON, exit zero, or no
 observed regression alone does not establish improvement.
 
-## Signal paths
+## Signal Paths
 
 PROFILE freezes the evidence source for a run. A, B, and C describe evaluation
 paths, not capability grades.
@@ -20,7 +20,7 @@ both acceptance components are not enforced. Other composite labels containing B
 dispatch through B; a label does not prove every component ran. Automatic
 scenario generation is unimplemented.
 
-## A: tests and parent pairing
+## A: Tests and Parent Pairing
 
 The execution probe requires tests, a successful nonempty baseline, and a detected
 source mutation. It works in a private worktree and restores the mutated source.
@@ -52,7 +52,7 @@ acceptance condition must also pass. A never uses CONTINUE to accumulate evidenc
 If every pair is unchanged, the result requests human review as
 `unobservable-by-tier-A`; an already-green suite provides no pass-count headroom.
 
-## B: facts and holdouts
+## B: Facts and Holdouts
 
 B compares parent and candidate correctness over frozen visible identities and
 spans. Numeric facts match `(cik, metric, period)`. Missing, renamed, or ambiguous
@@ -74,7 +74,7 @@ statistical evidence, and visible/holdout divergence all affect the verdict.
 The current factual verifier uses EDGAR; synthetic anchors exercise mechanics
 and never establish financial correctness.
 
-## C and judges
+## C and Judges
 
 `evaluate_c_tier` validates nonempty regression replay and finite consistency
 pairs supplied by its caller. Both must be available before it can assert
@@ -94,7 +94,7 @@ separately verified deployment boundary.
 The loop's reflection check validates structure. `check_benchtrace` is a separate
 trace-reference API, not an integrated proof that all findings are grounded.
 
-## Mutation grader failures
+## Mutation Grader Failures
 
 `mutation_validity_gate` expects a Boolean grader. A false or ordinarily failing
 baseline yields an invalid result with no killed mutants. A baseline
@@ -110,17 +110,17 @@ A completed result contains `valid`, `killed`, `total`, `kill_ratio`, and
 `survivors`. It needs at least one mutant. UTF-8 decoding and newline normalization
 select mutations; restoration uses the original byte sequence.
 
-## Supporting checks
+## Supporting Checks
 
 Generate public fixtures with `tools/make_fixtures.py`. Real selected artifacts
-and reports must follow [DATA.md](../DATA.md).
+and reports must follow [storage.md](storage.md).
 
-`scripts/validate_btarget.py --synthetic` checks structural B classification in
+`skills/self-evolve/scripts/validate_btarget.py --synthetic` checks structural B classification in
 private scratch. `--artifact <absolute-private-json>` selects a real private
 input. It does not verify facts or demonstrate ACCEPT. Optional `--live` requests
 one llmcall proposal and reports its structure.
 
-`scripts/setup_btarget_repo.py` requires either input choice plus
+`skills/self-evolve/scripts/setup_btarget_repo.py` requires either input choice plus
 `--private-remote <remote>`. The destination stays beneath the configured
 companion data root; give the target its own PRIVATE remote. Setup uses Git
 identity and hooks and does not push.
@@ -130,7 +130,7 @@ or configuration can change outcomes even when a defect-bearing file is unchange
 Its report separates measurements from errors; WORKS requires the full evidence
 chain, at least four valid repairs, and a successful final suite with observed tests.
 
-## Reporting a result
+## Reporting a Result
 
 Report the source and candidate revisions, actual task or fact population,
 measurement failures, acceptance reason, independent-review evidence, and coverage
