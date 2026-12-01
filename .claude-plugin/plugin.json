@@ -1,7 +1,7 @@
 {
   "name": "self-evolve",
   "version": "0.1.0",
-  "description": "Improve an existing skill or repository through isolated proposals, reproducible evaluation and code-based acceptance. Supports executable-test and factual-anchor evidence, records unavailable observations, and uses the installed llmcall policy for model calls. Automatic scenario generation and combined A+B execution are not implemented; subjective evidence and real operating-system isolation require separate verification.",
+  "description": "Improve an existing skill or repository through isolated proposals, reproducible evaluation and evidence-based acceptance.",
   "author": {
     "name": "DaizeDong"
   },

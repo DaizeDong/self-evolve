@@ -64,7 +64,8 @@ replay, rollback and selfboot: [runtime.md](reference/runtime.md).
   No regressions or an all-green suite is not by itself an improvement; read evidence with
   [evaluation.md](reference/evaluation.md). Statistical claims need the assumptions in
   [acceptor_math.md](reference/acceptor_math.md).
-- When the candidate changes a skill repository, it follows skill-smith's `reference/repo-layout.md`:
+- When the candidate changes a skill repository, it follows skill-smith's
+  [repo-layout.md](https://github.com/DaizeDong/skill-smith/blob/main/skills/skill-smith/reference/repo-layout.md):
   edit every doc line the change makes wrong, delete what loses its consumer, and release with
   `bump_version.py` when shipped behavior changes. Finish this before the review snapshot; a change
   after review needs the affected checks again.
