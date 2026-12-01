@@ -1,4 +1,4 @@
-// Public TOOL documentation. Render with: python docs/diagrams/render.py
+// Public TOOL documentation. Render with skill-smith: python <skill-smith>/tools/render_diagrams.py <this repo>
 digraph workflow {
   graph [rankdir=LR, bgcolor="white", pad="0.16", nodesep="0.22", ranksep="0.30", splines=polyline, outputorder=edgesfirst];
   node [shape=box, style="rounded,filled", fontname="Arial", fontsize=16, fontcolor="#0f172a", penwidth=1.6, margin="0.12,0.10", fillcolor="#f1f5f9", color="#475569"];
