@@ -1,7 +1,4 @@
-# confseq is OPTIONAL: requires Python 3.10 + Boost C++ headers to build from source.
-# On Windows with Python 3.13: install fails (CMake/Boost NOTFOUND).
-# Reference dependency only, default harness does NOT require it.
-confseq>=0.0.9
-numpy>=1.26,<2.0
+# Runtime: the A path grades targets with pytest.
 pytest>=8.0
-scipy>=1.11
+# Optional, not installed by default: confseq (with numpy) replaces the built-in ONS betting
+# martingale. It builds from source and needs Boost headers; the ONS fallback needs nothing.

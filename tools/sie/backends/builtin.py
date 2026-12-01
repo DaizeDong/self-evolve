@@ -3,8 +3,9 @@ import os
 
 
 def generate(sandbox_root: str, reflections: list[dict]) -> list[dict]:
-    """确定性最小修复器: 把反思里给出的 fix_content 落成 proposal。
-    M1a 不实接 LLM(留 M3 fanout); 足以驱动端到端'采纳'路径验证。"""
+    """Default deterministic proposer: turn each reflection's supplied fix_content into a proposal.
+
+    It discovers no fixes itself; --live or --proposer llm-artifact select model proposers."""
     props = []
     for ref in reflections:
         fr = ref.get("file_rel")

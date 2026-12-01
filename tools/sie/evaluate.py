@@ -35,9 +35,8 @@ def _grade_pytest_per_task(sandbox_root: str) -> dict:
 def _verify_visible(anchors: list[dict], ctx: dict) -> list[dict]:
     """核查 visible 锚列表，未核验的通过 anchors.verify_anchor 处理。
 
-    Tests inject a monkeypatch on this module-level function so no network
-    calls are made in the test suite. Production path calls verify_anchor
-    (which may use edgar; always inject fetcher in tests via ctx["fetcher"]).
+    Calls verify_anchor, which may use EDGAR unless ctx["fetcher"] supplies
+    an offline fetcher.
     """
     fetcher = ctx.get("fetcher")
     out: list[dict] = []
