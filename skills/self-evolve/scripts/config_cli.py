@@ -508,7 +508,7 @@ def cmd_migrate(skill, args):
     if restore:
         out("  git restore --source=HEAD --staged --worktree -- %s" % " ".join(restore))
     if new:
-        out("  git rm -q --cached --ignore-unmatch -- %s" % " ".join(new))
+        out("  git rm -r -q --cached --ignore-unmatch -- %s" % " ".join(new))
         out("  then delete: %s" % " ".join(new))
     return 0
 

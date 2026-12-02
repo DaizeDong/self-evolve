@@ -598,7 +598,8 @@ def read_secret_source(skill, root, source, environ):
     path = Path(root) / skill.rows[artifact]["path_pattern"]
     if not path.is_file():
         return None
-    text = path.read_text(encoding="utf-8")
+    # surrogateescape keeps a binary secret (a random salt) lossless: .encode("utf-8", "surrogateescape")
+    text = path.read_bytes().decode("utf-8", "surrogateescape")
     if not key:
         return text.strip() or None
     if path.suffix == ".json":
