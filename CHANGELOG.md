@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.2.1] - 2026-12-02
+
+### Fixed
+- A secret file that is not valid UTF-8 (such as a random salt) is read losslessly instead of failing the configuration load.
+- The undo command printed by `config_cli.py migrate --apply` removes moved directories recursively (`git rm -r`).
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

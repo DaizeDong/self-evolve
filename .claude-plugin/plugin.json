@@ -1,6 +1,6 @@
 {
   "name": "self-evolve",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Improve an existing skill or repository through isolated proposals, reproducible evaluation and evidence-based acceptance.",
   "author": {
     "name": "DaizeDong"
