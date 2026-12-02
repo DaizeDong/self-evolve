@@ -45,9 +45,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-# The commit every calibration runs against. Pinning is what makes runs comparable to each other and
-# independent of whatever the shared target repo is doing right now; see materialize().
-PINNED_REF = os.environ.get("SIE_CALIBRATION_REF", "0215204")
+
+
+def pinned_ref() -> str:
+    """The commit every calibration runs against: settings /calibration/ref (SIE_CALIBRATION_REF).
+    Pinning is what makes runs comparable to each other and independent of whatever the shared
+    target repo is doing right now; see materialize()."""
+    from tools.sie import settings
+    return settings.get("/calibration/ref")
+
 DEFECTS_DIR = HERE / "calibration_defects"
 
 
@@ -112,7 +118,7 @@ def seed_copy(target: str, defects: list, dest: str) -> dict:
     dest = str(business_tree._private_tree(dest))
     if os.path.exists(dest):
         shutil.rmtree(dest)
-    materialize(target, PINNED_REF, dest)
+    materialize(target, pinned_ref(), dest)
     applied = {}
     for d in defects:
         p = runtime_data.private_file_path(Path(dest) / d["file_rel"])
@@ -209,7 +215,7 @@ def validate(target: str, defects: list, workdir: str) -> dict:
     clean = str(business_tree._private_tree(os.path.join(workdir, "clean")))
     if os.path.exists(clean):
         shutil.rmtree(clean)
-    materialize(target, PINNED_REF, clean)
+    materialize(target, pinned_ref(), clean)
     _make_repo(clean)
 
     base_rc, base_tail = run_suite(clean)
@@ -627,11 +633,16 @@ def _calibration_main(argv, rep) -> int:
     ap.add_argument("--validate-only", action="store_true",
                     help="prove the two invariants and stop, spending no loop time")
     ap.add_argument("--out", default="")
-    ap.add_argument("--rounds", type=int, default=20)
+    ap.add_argument("--rounds", type=int, default=argparse.SUPPRESS, help="settings /calibration/rounds")
     ap.add_argument("--live", action="store_true", help="drive real agents, not the builtin proposer")
     ap.add_argument("--run-id", default="calib")
-    ap.add_argument("--loop-timeout", type=float, default=36000.0)
+    ap.add_argument("--loop-timeout", type=float, default=argparse.SUPPRESS,
+                    help="settings /calibration/loop_timeout_s")
     a = ap.parse_args(argv)
+    from tools.sie import settings
+    settings.load(vars(a))
+    a.rounds = settings.get("/calibration/rounds")
+    a.loop_timeout = float(settings.get("/calibration/loop_timeout_s"))
 
     only = {x.strip() for x in a.only.split(",") if x.strip()} or None
     defects = load_defects(only)

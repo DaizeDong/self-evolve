@@ -34,7 +34,9 @@ Reasons and rejected alternatives: [PHILOSOPHY.md](../../PHILOSOPHY.md).
 
 1. Confirm the target repository, base revision, allowed scope and the behavior to improve.
 2. Choose the signal (A, B or C) under invariant 2.
-3. Select the PRIVATE companion: [runtime.md](reference/runtime.md#configuration).
+3. Select the PRIVATE companion: [runtime.md](reference/runtime.md#configuration). Read
+   [CONFIG.md](../../CONFIG.md) when changing run defaults, timeouts or calibration, or when a
+   command reports a configuration error; `config_cli.py doctor` shows what is in effect.
 4. Run `doctor --target <target>` and read its JSON, including `private_data.available`. Doctor
    calls no model; exit zero alone does not prove readiness.
 

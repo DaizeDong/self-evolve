@@ -6,7 +6,9 @@ contains this contract, code and synthetic fixtures. The DATA root is exactly
 writes are admitted by path checks only; an unresolved companion or a destination outside
 its `data/` layout blocks writing, with no companion-root or public-worktree
 fallback. [Runtime configuration](skills/self-evolve/reference/runtime.md#configuration) defines
-selectors, discovery order, path checks, initialization and switching.
+selectors, discovery order, path checks, initialization and switching. The same companion
+also holds owner-written configuration outside `data/`: `config/settings.json` and the
+`.skill-config.json` stamp, described in [CONFIG.md](CONFIG.md). The skill never writes them.
 
 ## What a Current Run Retains
 

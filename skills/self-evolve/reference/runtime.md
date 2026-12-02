@@ -17,9 +17,11 @@ An invalid explicit selection fails; it never falls through to another store.
 When switching A to B, clear inherited DATA_DIR before setting
 CONFIG to B, or set DATA_DIR explicitly to B's `data/`. Use `doctor` to inspect
 the resolved `private_data.path` before `init`; repeat for A to verify switching
-back. This is storage selection, with no separate settings migration or registry.
-Clone the intended PRIVATE companion, select it, inspect doctor, then `init`
-to create a run. Missing data does not
+back. Settings (run defaults, evaluation timeouts, calibration) live in the
+same companion's `config/settings.json`; every field, default and override is in
+[CONFIG.md](../../../CONFIG.md), and `skills/self-evolve/scripts/config_cli.py`
+initializes, inspects and migrates them. Clone the intended PRIVATE companion,
+select it, inspect doctor, then `init` to create a run. Missing data does not
 authorize an unversioned directory or a new companion repository.
 
 Real run state, model scratch and reports stay in that companion. Source-only
@@ -47,8 +49,8 @@ artifacts. Archive and holdout subtrees keep their existing core recovery
 protection.
 
 Keep `fleet_guards` installed (`pip install -e "$(git config --get fleet.guards)"`); its resolver discovers the companion.
-EDGAR identity and caches must
-also be configured privately when factual verification is needed.
+Set `EDGAR_IDENTITY` privately when factual verification is needed; the skill
+places the EDGAR cache in the companion itself.
 
 ## CLI
 
@@ -74,17 +76,15 @@ Storage exits 1 when unknown entries need review and 2 on an I/O or boundary
 failure. A missing run is read-only `uninitialized`; an explicit manifest write
 to that missing run fails.
 
-Run options:
+Run options: `--max-rounds`, `--mode`, `--proposer` and `--reflect-mode`
+override the `settings /run` fields in [CONFIG.md](../../../CONFIG.md) for one
+invocation. The remaining options are per-invocation switches:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--base-ref` | `HEAD` | Git revision used for the baseline |
-| `--max-rounds` | `3` | Additional rounds for this invocation |
-| `--proposer` | `builtin` | `builtin`, `llm`, or `llm-artifact` |
-| `--reflect-mode` | `serial` | Deterministic `serial` or model-backed `parallel` reflection |
 | `--live` | off | Overrides proposer to `llm` and reflection to `parallel` |
 | `--single` | off | Requests one reflector and skips proposal cross-checks |
-| `--mode` | `auto` | `auto` or `gated`; this flag does not implement per-step review |
 | `--self` | off | Creates the frozen selfboot path and enables immutable enforcement |
 | `--enforce-immutable` | off | Enables immutable patch restrictions without requiring selfboot |
 
@@ -162,9 +162,9 @@ They do not prove protection against arbitrary indirection, filesystem races,
 native code, or same-account access to frozen files. Worktrees, prompt truth
 filtering, and disposable cwd are not operating-system isolation.
 
-Pytest grading has a finite positive timeout, default 600 seconds, configured by
-`SIE_GRADER_TIMEOUT`. Execution probing has its own `SIE_EXEC_PROBE_TIMEOUT`.
-Timeouts remain unavailable observations. Terminating the direct pytest child
+Pytest grading and execution probing have finite positive timeouts, the
+`settings /evaluation` fields in [CONFIG.md](../../../CONFIG.md). Timeouts remain
+unavailable observations. Terminating the direct pytest child
 does not establish containment of arbitrary descendant processes.
 
 ## Implementation Map

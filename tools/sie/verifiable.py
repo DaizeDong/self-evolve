@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import ast
 import hashlib
-import math
 import os
 import shutil
 import subprocess
@@ -212,11 +211,9 @@ def _parse_task_results(stdout: str) -> list[dict]:
 
 
 def grader_timeout() -> float:
-    """Return the finite candidate-pytest limit in seconds, defaulting to ten minutes."""
-    limit = float(os.environ.get("SIE_GRADER_TIMEOUT", "600"))
-    if not math.isfinite(limit) or limit <= 0:
-        raise ValueError("SIE_GRADER_TIMEOUT must be finite and positive")
-    return limit
+    """The candidate-pytest limit in seconds: settings /evaluation/grader_timeout_s (SIE_GRADER_TIMEOUT)."""
+    from tools.sie import settings
+    return float(settings.get("/evaluation/grader_timeout_s"))
 
 
 def grade_pytest(sandbox_root: str) -> dict:

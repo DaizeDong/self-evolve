@@ -73,4 +73,6 @@ without a resolved companion, writers fail. Keeping that companion off public re
 the commit-time privacy hooks, not a runtime proof. Worktrees, prompt filtering and AST checks
 protect specific boundaries and are not operating-system isolation. Rejected alternative: a
 convenience fallback into the tool repository, which would put real evidence in a public tree the
-first time configuration was missing.
+first time configuration was missing. Settings follow the same rule: `config.schema.json` defines
+them in advance, the companion holds the owner's choices, and a missing or outdated companion stops
+a run instead of falling back to built-in values.

@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:skill-config:self-evolve",
+  "title": "Self Evolve Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "settings"
+  ],
+  "properties": {
+    "settings": {
+      "$ref": "#/$defs/settings"
+    }
+  },
+  "x-config": {
+    "schema_version": 1,
+    "skill": "self-evolve",
+    "discovery": {
+      "env": "SELF_EVOLVE_CONFIG",
+      "sibling": "self-evolve-config"
+    },
+    "documents": {
+      "settings": {
+        "artifact": "config-settings"
+      }
+    },
+    "env": {
+      "SIE_SOURCE_DIRS": {
+        "type": "string",
+        "description": "Comma-separated directories, relative to the target, that the live proposer is offered and the execution probe mutates; unset offers the whole target. Set per target by the caller."
+      },
+      "SIE_GOAL_FILE": {
+        "type": "string",
+        "description": "Absolute path of a text file stating what to improve; read by the model stages only, never by the grader. Set per run by the caller."
+      },
+      "EDGAR_IDENTITY": {
+        "type": "string",
+        "description": "The SEC EDGAR identity (name and contact) required before B-signal fact checks call EDGAR; no default, set privately by the caller."
+      },
+      "EDGAR_LOCAL_DATA_DIR": {
+        "type": "string",
+        "description": "Set by the skill to a fresh private EDGAR cache under the companion's data/edgar-cache before each EDGAR use; a value supplied by the caller is replaced."
+      }
+    },
+    "commands": {
+      "cli": "skills/self-evolve/scripts/config_cli.py"
+    }
+  },
+  "$defs": {
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Owner choices for the improvement loop, its evaluation limits and the calibration control.",
+      "required": [
+        "run",
+        "evaluation",
+        "calibration"
+      ],
+      "properties": {
+        "run": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Defaults for `sie_cli.py run`; each flag overrides its field for one invocation.",
+          "properties": {
+            "max_rounds": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 3,
+              "x-scope": "shared",
+              "x-cli": "--max-rounds",
+              "description": "Rounds one `run` invocation adds; a resumed run continues from its next round."
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "gated"
+              ],
+              "default": "auto",
+              "x-scope": "shared",
+              "x-cli": "--mode",
+              "description": "Decision mode; gated changes the pure-C review fallback and does not add per-step review."
+            },
+            "proposer": {
+              "type": "string",
+              "enum": [
+                "builtin",
+                "llm",
+                "llm-artifact"
+              ],
+              "default": "builtin",
+              "x-scope": "shared",
+              "x-cli": "--proposer",
+              "description": "Where proposals come from: supplied fixes (builtin), model code changes (llm) or model JSON artifacts (llm-artifact). `--live` selects llm for one invocation."
+            },
+            "reflect_mode": {
+              "type": "string",
+              "enum": [
+                "serial",
+                "parallel"
+              ],
+              "default": "serial",
+              "x-scope": "shared",
+              "x-cli": "--reflect-mode",
+              "description": "Deterministic serial reflection, or model-backed parallel reflection. `--live` selects parallel for one invocation."
+            }
+          }
+        },
+        "evaluation": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Time limits of the measurements; a timeout is recorded as an unavailable observation, never as a verdict.",
+          "properties": {
+            "grader_timeout_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 600,
+              "x-scope": "per-machine",
+              "x-env": "SIE_GRADER_TIMEOUT",
+              "description": "Seconds the candidate pytest grader may run."
+            },
+            "exec_probe_timeout_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 600,
+              "x-scope": "per-machine",
+              "x-env": "SIE_EXEC_PROBE_TIMEOUT",
+              "description": "Seconds each execution-probe pytest run may take while profiling a target."
+            }
+          }
+        },
+        "calibration": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The known-answer positive control run by `python -m tools.sie.calibrate`.",
+          "properties": {
+            "rounds": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "x-scope": "shared",
+              "x-cli": "--rounds",
+              "description": "Loop rounds the calibration run may spend on the seeded tree."
+            },
+            "loop_timeout_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 36000,
+              "x-scope": "per-machine",
+              "x-cli": "--loop-timeout",
+              "description": "Seconds the calibration loop subprocess may run before it is stopped."
+            },
+            "ref": {
+              "type": "string",
+              "minLength": 1,
+              "default": "0215204",
+              "x-scope": "shared",
+              "x-env": "SIE_CALIBRATION_REF",
+              "description": "Commit of the calibration target every defect specification is written against.",
+              "x-doc": "The bundled defect specifications in tools/sie/calibration_defects/ patch files at this commit; change it only together with them."
+            }
+          }
+        }
+      }
+    }
+  }
+}

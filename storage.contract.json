@@ -357,11 +357,11 @@
     {
       "artifact_id": "companion-README-md",
       "path_pattern": "README.md",
-      "purpose": "Current companion setup, versioning or recovery metadata.",
-      "schema": "Markdown or Git tracking policy.",
-      "producer": "Companion maintainer.",
-      "consumer_or_final_deliverable": "Operator setup, selected-deliverable discovery and PRIVATE versioning.",
-      "rebuild_or_restore": "Restore exact metadata from PRIVATE companion history.",
+      "purpose": "Generated configuration, layout, badges and privacy note.",
+      "schema": "Generated Markdown: badges, configuration, layout and privacy note",
+      "producer": "skill-smith companion_readme.py, run from the main repository",
+      "consumer_or_final_deliverable": "The owner restoring or inspecting the companion",
+      "rebuild_or_restore": "Regenerate from the main repository's declarations.",
       "retention_rule": {
         "class": "core",
         "rule": "Keep current setup and tracking instructions; superseded guidance requires explicit replacement and obligation review."
@@ -763,6 +763,45 @@
       },
       "persistence": "transient",
       "transient_reason": "Temporary atomic-write staging or empty structural container; no independent runtime record. The final owned artifact is retained separately."
+    },
+    {
+      "artifact_id": "config-settings",
+      "path_pattern": "config/settings.json",
+      "purpose": "Owner-written settings overrides; absent keys take their schema defaults.",
+      "schema": "config.schema.json#/$defs/settings",
+      "producer": "The owner through skills/self-evolve/scripts/config_cli.py set, unset, init and migrate",
+      "consumer_or_final_deliverable": "skills/self-evolve/scripts/skill_config.py",
+      "rebuild_or_restore": "Restore from the PRIVATE companion history; absent, every default applies.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Keep while the skill reads it."
+      }
+    },
+    {
+      "artifact_id": "companion-marker",
+      "path_pattern": ".companion",
+      "purpose": "Resolver identity of the companion.",
+      "schema": "One line: the skill name",
+      "producer": "skills/self-evolve/scripts/config_cli.py init",
+      "consumer_or_final_deliverable": "fleet_guards.runtime.companion_resolver",
+      "rebuild_or_restore": "Regenerate with the skill name.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Keep while the skill reads it."
+      }
+    },
+    {
+      "artifact_id": "config-stamp",
+      "path_pattern": ".skill-config.json",
+      "purpose": "The skill, schema version and release the configuration follows.",
+      "schema": "JSON object: skill, integer schema_version, release",
+      "producer": "skills/self-evolve/scripts/config_cli.py init and migrate --apply",
+      "consumer_or_final_deliverable": "skills/self-evolve/scripts/skill_config.py",
+      "rebuild_or_restore": "Restore from the PRIVATE companion history.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Keep while the skill reads it."
+      }
     }
   ]
 }

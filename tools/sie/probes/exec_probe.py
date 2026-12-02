@@ -25,8 +25,8 @@ PYTEST = [sys.executable, "-m", "pytest", "-q", "--no-header"]
 # returned as exit code 1. That collapsed "the tests FAILED" into "we ran out of time to find out",
 # and since tier A requires exit_code == 0, a target with a large healthy suite was demoted to the
 # weakest signal tier with `verifiability_score: 0.0`. The strongest evidence a target had was
-# discarded by a stopwatch, silently. Override with SIE_EXEC_PROBE_TIMEOUT.
-_DEFAULT_TIMEOUT_S = 600
+# discarded by a stopwatch, silently. The limit is settings /evaluation/exec_probe_timeout_s (default
+# 600s), overridden by SIE_EXEC_PROBE_TIMEOUT.
 
 # Distinct from any pytest exit code (pytest uses 0..5), so a timeout can never be mistaken for a
 # verdict about the tests themselves.
@@ -34,15 +34,9 @@ TIMEOUT_CODE = -1
 
 
 def _timeout_s() -> float:
-    raw = os.environ.get("SIE_EXEC_PROBE_TIMEOUT", "").strip()
-    if raw:
-        try:
-            v = float(raw)
-            if v > 0:
-                return v
-        except ValueError:
-            pass
-    return float(_DEFAULT_TIMEOUT_S)
+    """Settings /evaluation/exec_probe_timeout_s, overridden by SIE_EXEC_PROBE_TIMEOUT."""
+    from tools.sie import settings
+    return float(settings.get("/evaluation/exec_probe_timeout_s"))
 
 
 def _has_tests(root: str) -> bool:

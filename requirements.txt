@@ -1,4 +1,6 @@
 # Runtime: the A path grades targets with pytest.
 pytest>=8.0
+# Configuration: the vendored loader validates settings against config.schema.json.
+jsonschema>=4.17
 # Optional, not installed by default: confseq (with numpy) replaces the built-in ONS betting
 # martingale. It builds from source and needs Boost headers; the ONS fallback needs nothing.

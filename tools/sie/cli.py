@@ -74,20 +74,23 @@ def _main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--target", required=True)
     p_run.add_argument("--run-id", required=True)
     p_run.add_argument("--base-ref", default="HEAD")
-    p_run.add_argument("--max-rounds", type=int, default=3)
-    p_run.add_argument("--mode", default="auto", choices=["auto", "gated"])
+    p_run.add_argument("--max-rounds", type=int, default=argparse.SUPPRESS,
+                       help="rounds this invocation adds (settings /run/max_rounds)")
+    p_run.add_argument("--mode", default=argparse.SUPPRESS, choices=["auto", "gated"],
+                       help="settings /run/mode")
     p_run.add_argument("--self", dest="self_mode", action="store_true",
                        help="自举：把 self-evolve 自身当 target，开 IMMUTABLE 锁+supervisor 隔离(默认关)")
     p_run.add_argument("--enforce-immutable", dest="enforce_immutable",
                        action="store_true",
                        help="显式开 IMMUTABLE 哈希锁(非自举也可强制)")
-    p_run.add_argument("--proposer", default="builtin",
+    p_run.add_argument("--proposer", default=argparse.SUPPRESS,
                        choices=["builtin", "llm", "llm-artifact"],
                        help="builtin: deterministic proposals; llm: code proposals via llmcall; "
-                            "llm-artifact: JSON artifact proposals via llmcall")
-    p_run.add_argument("--reflect-mode", dest="reflect_mode", default="serial",
+                            "llm-artifact: JSON artifact proposals via llmcall (settings /run/proposer)")
+    p_run.add_argument("--reflect-mode", dest="reflect_mode", default=argparse.SUPPRESS,
                        choices=["serial", "parallel"],
-                       help="serial: deterministic reflection; parallel: agents via llmcall")
+                       help="serial: deterministic reflection; parallel: agents via llmcall "
+                            "(settings /run/reflect_mode)")
     p_run.add_argument("--live", action="store_true",
                        help="Use the llm proposer and parallel reflection with installed llmcall routing")
     p_run.add_argument("--single", action="store_true",
@@ -139,6 +142,16 @@ def _main(argv: list[str] | None = None) -> int:
 
     # ------------------------------------------------------------------
     if args.cmd == "run":
+        from tools.sie import settings
+        try:
+            settings.load(vars(args))
+        except settings.ConfigProblem as exc:
+            print(json.dumps({'status': 'failed', 'configuration': str(exc)}), file=sys.stderr)
+            return 75
+        args.max_rounds = settings.get("/run/max_rounds")
+        args.mode = settings.get("/run/mode")
+        args.proposer = settings.get("/run/proposer")
+        args.reflect_mode = settings.get("/run/reflect_mode")
         enforce = args.self_mode or args.enforce_immutable
         # M4.6: 自举模式调 selfboot_init 建独立 worktree + frozen + Supervisor
         _supervisor = None

@@ -1,0 +1,9 @@
+{
+  "transitions": [
+    {
+      "from": 0, "to": 1, "kind": "identity",
+      "summary": "Adopt config.schema.json; run defaults, grader and probe timeouts and the calibration control move from built-in values into settings with their former values as defaults, and SIE_GRADER_TIMEOUT, SIE_EXEC_PROBE_TIMEOUT and SIE_CALIBRATION_REF become field overrides",
+      "legacy_markers": ["data/retention.json", "data/targets/**"]
+    }
+  ]
+}
