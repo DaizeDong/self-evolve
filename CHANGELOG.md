@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.1.0] - 2026-12-02
+
+### Added
+- PHILOSOPHY.md states what the loop optimizes for, what it will not trade away and each principle with its reason and rejected alternative; SKILL.md links it from the invariants.
+- ROADMAP.md lists committed work on the C path, A+B enforcement, gated review, green-suite signals, B fact sources and deployment measurements.
+- The acceptance step runs skill-smith's doc pass on the staged candidate and includes PHILOSOPHY.md in the doc update.
+
+### Changed
+- The runtime storage reference is DATA.md at the repository root again.
+
 ## [1.0.0] - 2026-12-01
 
 Changes since `3910dc5`; earlier history is in git.
