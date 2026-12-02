@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.2.0] - 2026-12-02
+
+### Added
+- `config.schema.json` defines every setting the skill reads, with defaults, scopes and overrides; CONFIG.md is generated from it, the storage contract and `skills/self-evolve/config/migrations.json`.
+- `skills/self-evolve/scripts/config_cli.py` (`where`, `init`, `set`, `unset`, `show`, `doctor`, `migrate`) manages the companion's `config/settings.json`; the vendored `skill_config.py` loader validates it and fills defaults.
+- README badges for Claude Code skill, version, license and config schema.
+
+### Changed
+- `run` defaults (`--max-rounds`, `--mode`, `--proposer`, `--reflect-mode`), the grader and execution-probe timeouts and the calibration rounds, loop timeout and pinned commit come from `settings`; the former built-in values are the defaults, and `SIE_GRADER_TIMEOUT`, `SIE_EXEC_PROBE_TIMEOUT` and `SIE_CALIBRATION_REF` override their fields.
+- An unparsable or non-positive `SIE_EXEC_PROBE_TIMEOUT` now stops the command with a configuration error instead of silently using 600 seconds; `run` exits 75 on any configuration error and writes nothing.
+- The companion needs a schema stamp: run `config_cli.py migrate --apply --previous-release v1.1.0` once and commit in the companion.
+- `profile.json` is renamed `.skill-profile.json`; `config.contract.json` is removed.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added
