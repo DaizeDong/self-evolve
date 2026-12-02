@@ -113,7 +113,7 @@ select mutations; restoration uses the original byte sequence.
 ## Supporting Checks
 
 Generate public fixtures with `tools/make_fixtures.py`. Real selected artifacts
-and reports must follow [storage.md](storage.md).
+and reports must follow [DATA.md](../../../DATA.md).
 
 `skills/self-evolve/scripts/validate_btarget.py --synthetic` checks structural B classification in
 private scratch. `--artifact <absolute-private-json>` selects a real private

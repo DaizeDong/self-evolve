@@ -1,0 +1,17 @@
+{
+  "selected": {
+    "ROADMAP.md": {
+      "why": "committed public work on the evidence paths"
+    },
+    "DATA.md": {
+      "why": "users select the companion, and retention and recovery matter",
+      "watch": ["tools/sie/runtime_data.py", "tools/sie/storage.py", "tools/storage_retention.py", "schemas/"]
+    },
+    "docs/diagrams/": {
+      "why": "the README embeds the workflow diagram",
+      "watch": ["tools/sie/statemachine.py"]
+    }
+  },
+  "pending": {},
+  "declined": {}
+}

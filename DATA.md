@@ -1,11 +1,11 @@
-# Runtime Storage
+# Runtime Data
 
 Real runtime DATA belongs in a PRIVATE Git companion. The public tool
 contains this contract, code and synthetic fixtures. The DATA root is exactly
 `<companion>/data/`, including when that directory does not yet exist. Runtime
 writes are admitted by path checks only; an unresolved companion or a destination outside
 its `data/` layout blocks writing, with no companion-root or public-worktree
-fallback. [Runtime configuration](runtime.md#configuration) defines
+fallback. [Runtime configuration](skills/self-evolve/reference/runtime.md#configuration) defines
 selectors, discovery order, path checks, initialization and switching.
 
 ## What a Current Run Retains
@@ -44,7 +44,7 @@ Existing archive and holdout subtree declarations retain core protection;
 interrupted staging there requires recovery review before removal.
 
 New candidate and probe Git worktrees are source-only TOOL copies outside DATA.
-[Runtime configuration](runtime.md#configuration) defines their location
+[Runtime configuration](skills/self-evolve/reference/runtime.md#configuration) defines their location
 and the review required to move legacy candidates. Legacy candidates retain their
 path for validated resume and remain visible inventory exceptions until migration.
 These worktrees are not permanent core evidence; keep accepted snapshots and frozen
@@ -116,7 +116,7 @@ does not establish inactivity, payload validity or resumability.
 ## Historical Runs
 
 A legacy run may retain its original event bytes and a PRIVATE catalog following
-[`schemas/history-catalog.schema.json`](../../../schemas/history-catalog.schema.json).
+[`schemas/history-catalog.schema.json`](schemas/history-catalog.schema.json).
 The catalog records source commit and paths, file/event counts, event digests,
 and shared contract gaps. `state_replay_input_retained=true` records input
 retention; `resume`, `rollback` and `recovery_verified` remain false when the
@@ -130,7 +130,7 @@ recovery source instead of duplicating retired worktrees, logs or bundles.
 
 ## Companion Lifecycle
 
-The machine-readable artifact contract is [storage.contract.json](../../../storage.contract.json).
+The machine-readable artifact contract is [storage.contract.json](storage.contract.json).
 Its paths are relative to the exact PRIVATE companion repository root, including
 the `data/` prefix used by the default runtime layout. Each artifact records its
 producer, consumer or final deliverable, schema and recovery method. The shared
@@ -141,7 +141,7 @@ inside the selected `data/` scope. Existing records and registries are never
 moved automatically.
 
 Keep a current `retention.json` in DATA, following
-[schemas/storage-retention.schema.json](../../../schemas/storage-retention.schema.json).
+[schemas/storage-retention.schema.json](schemas/storage-retention.schema.json).
 List active runs, supported rollback dependencies and selected final evidence in
 `protected_paths`. A retirement entry requires completed work, released dependencies
 and a concrete reason. Unknown files and core artifacts are refused even when a

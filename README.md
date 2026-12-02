@@ -37,7 +37,7 @@ python -m pip install -r requirements.txt -e "$(git config --get fleet.guards)"
 
 Real runs write only to a PRIVATE companion selected by `SELF_EVOLVE_CONFIG` or
 `SELF_EVOLVE_DATA_DIR`; without one, writers fail. Selection and CLI:
-[runtime.md](skills/self-evolve/reference/runtime.md). Layout: [storage.contract.json](storage.contract.json).
+[runtime.md](skills/self-evolve/reference/runtime.md). Layout, retention and recovery: [DATA.md](DATA.md).
 
 ## Limits
 
@@ -49,6 +49,14 @@ Real runs write only to a PRIVATE companion selected by `SELF_EVOLVE_CONFIG` or
 - `--mode gated` has no per-step review; `--self` supports A only.
 - Statistical guarantees hold only under the assumptions in
   [acceptor_math.md](skills/self-evolve/reference/acceptor_math.md); there is no run-wide error bound.
+
+Planned work on these limits is in [ROADMAP.md](ROADMAP.md).
+
+## Documentation
+
+- [PHILOSOPHY.md](PHILOSOPHY.md)
+- [ROADMAP.md](ROADMAP.md)
+- [DATA.md](DATA.md)
 
 ## Acknowledgements and Citation
 

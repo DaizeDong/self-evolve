@@ -32,7 +32,7 @@ their Git ownership; they are never silently moved or removed. Review their
 active dependencies before an explicit `git worktree move` to the new layout,
 and reconcile frozen profile paths before resuming. Legacy nested candidates
 remain a visible companion inventory exception until that migration is complete.
-Storage and retention are defined in [storage.md](storage.md).
+Storage and retention are defined in [DATA.md](../../../DATA.md).
 
 Before writing, the runtime checks paths only: no receipt, no remote lookup and
 no Git process. The destination

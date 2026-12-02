@@ -28,6 +28,8 @@ from the evidence. A passing check proves only what it measured.
    fallback. Worktrees, prompt filtering and AST checks are not an operating-system sandbox.
    ACCEPT archives a candidate; merging, publishing and sending follow the caller's authorization.
 
+Reasons and rejected alternatives: [PHILOSOPHY.md](../../PHILOSOPHY.md).
+
 ## Before a Run
 
 1. Confirm the target repository, base revision, allowed scope and the behavior to improve.
@@ -66,12 +68,13 @@ replay, rollback and selfboot: [runtime.md](reference/runtime.md).
   [acceptor_math.md](reference/acceptor_math.md).
 - When the candidate changes a skill repository, it follows skill-smith's
   [repo-layout.md](https://github.com/DaizeDong/skill-smith/blob/main/skills/skill-smith/reference/repo-layout.md):
-  edit every doc line the change makes wrong, delete what loses its consumer, and release with
-  `bump_version.py` when shipped behavior changes. Finish this before the review snapshot; a change
-  after review needs the affected checks again.
+  edit every doc line the change makes wrong, PHILOSOPHY.md included, and release with
+  `bump_version.py` when shipped behavior changes. With the change staged, run skill-smith's doc
+  pass `scripts/artifact_catalog.py <candidate repo>` and edit or confirm each document it prints.
+  Finish this before the review snapshot; a change after review needs the affected checks again.
 - Deliver the candidate diff, source revision, actual measurements, acceptance reason, uncovered
   scope and run state.
-- Storage inventory, retention and recovery limits: [storage.md](reference/storage.md).
+- Storage inventory, retention and recovery limits: [DATA.md](../../DATA.md).
 
 Load each reference only for its step; do not substitute historical research for current code and
 measurements.
