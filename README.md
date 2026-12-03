@@ -1,5 +1,9 @@
 # self-evolve
 
+<!-- generated:languages -->
+**English** | [简体中文](README_CN.md)
+<!-- /generated:languages -->
+
 Improve an existing skill or repository through isolated proposals, reproducible evaluation and
 evidence-based acceptance.
 
@@ -28,9 +32,11 @@ a candidate; merging it is a separate, authorized action. The workflow and its i
 
 ## Install
 
+<!-- generated:install -->
 ```text
 /plugin install github:DaizeDong/self-evolve
 ```
+<!-- /generated:install -->
 
 For a source checkout, with the local fleet-guards checkout named by `git config fleet.guards`:
 
@@ -60,10 +66,12 @@ Planned work on these limits is in [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 
+<!-- generated:docs -->
 - [CONFIG.md](CONFIG.md)
+- [DATA.md](DATA.md)
 - [PHILOSOPHY.md](PHILOSOPHY.md)
 - [ROADMAP.md](ROADMAP.md)
-- [DATA.md](DATA.md)
+<!-- /generated:docs -->
 
 ## Acknowledgements and Citation
 
