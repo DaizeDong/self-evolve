@@ -190,8 +190,11 @@ def layout_rows(repo):
         if node.place != "companion" or not node.template:
             continue
         pattern = re.sub(r"\{[a-z][a-z0-9_]*\}", "*", node.template) + ("/**" if node.shape == "tree" else "")
+        pinned, up = False, node
+        while up is not None and not pinned:
+            pinned, up = up.pinned, up.parent
         rows[address] = {"artifact_id": address, "path_pattern": pattern, "purpose": node.description,
-                         "section": node.section, "shape": node.shape}
+                         "section": node.section, "shape": node.shape, "pinned": pinned}
     return rows
 
 

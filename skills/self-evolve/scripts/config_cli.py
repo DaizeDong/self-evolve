@@ -23,6 +23,7 @@ data_moves and local_moves afterwards.
 import argparse
 import copy
 import datetime as dt
+import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -397,6 +398,24 @@ def read_tree(root, paths):
     return tree
 
 
+def expand_move(root, rule):
+    """The concrete moves of one data_moves rule. A `from` whose last segment holds `*`
+    (`exports/*.json.gz`) names every tracked file in that folder whose name matches, and its `to`
+    ends with `/`: each file keeps its name there. The rule never lists a file, so a migration names
+    no real key; the expanded moves go only to this clone's plan.json."""
+    if "*" not in rule["from"]:
+        return [rule]
+    folder, _, name = rule["from"].rpartition("/")
+    if "*" in folder or not rule["to"].endswith("/"):
+        raise sc.ConfigError("data move %s: only the last segment may hold *, and the target must end with /" % rule["from"])
+    listed = subprocess.run(["git", "ls-files", "-z", "--", folder or "."], cwd=str(root), capture_output=True,
+                            encoding="utf-8")
+    if listed.returncode:
+        raise sc.ConfigError("git ls-files failed: %s" % listed.stderr.strip())
+    return [{"from": rel, "to": rule["to"] + rel.rpartition("/")[2]} for rel in sorted(listed.stdout.split("\0"))
+            if rel and rel.rpartition("/")[0] == folder and fnmatch.fnmatchcase(rel.rpartition("/")[2], name)]
+
+
 def plan(skill, root, args):
     state, detail = skill.classify(root)
     if state in ("current", "empty"):
@@ -442,7 +461,7 @@ def plan(skill, root, args):
                 if json.dumps(os.environ[name]) not in values:
                     conflicts.append("legacy env %s is set and no file holds its value; move it into the "
                                      "companion or unset it, then rerun" % name)
-        for move in t.get("data_moves", []):
+        for move in (m for rule in t.get("data_moves", []) for m in expand_move(root, rule)):
             src, dst = (Path(root) / move["from"]).exists(), (Path(root) / move["to"]).exists()
             if src and dst:
                 conflicts.append("data move target %s already exists beside its source; nothing is merged" % move["to"])
@@ -453,7 +472,8 @@ def plan(skill, root, args):
                 deletes.append(rel)
     writes = {p: v for p, v in tree.items() if p not in original or original[p] != v}
     removes = sorted(p for p in original if p not in tree)
-    for rel in [*writes, *removes] + [m[k] for t in chain for m in t.get("data_moves", []) for k in ("from", "to")]:
+    for rel in [*writes, *removes] + [m[k].rpartition("/")[0] if "*" in m["from"] else m[k]
+                                      for t in chain for m in t.get("data_moves", []) for k in ("from", "to")]:
         inside(root, rel)
     retired = {r for t in chain for r in t.get("retire", [])}
     result_values = {json.dumps(v) for f in tree.values() for _, v in leaves(f)}
@@ -567,11 +587,14 @@ def progress(ws, **row):
 
 def moved(rule, key):
     """key after one move rule, or None. Rules are prefixes; a `*` segment matches one segment and
-    fills the next `*` of the target."""
+    fills the next `*` of the target; a segment holding `*` within a name (`*.json.gz`) matches by
+    pattern, and a target ending with `/` keeps the matched name."""
     src, dst = rule["from"].rstrip("/").split("/"), rule["to"].rstrip("/").split("/")
     parts = key.split("/")
-    if len(parts) < len(src) or any(s != "*" and s != k for s, k in zip(src, parts)):
+    if len(parts) < len(src) or any(s != k and not ("*" in s and fnmatch.fnmatchcase(k, s)) for s, k in zip(src, parts)):
         return None
+    if rule["to"].endswith("/"):
+        return "/".join(dst + parts[len(src) - 1:])
     caught = iter(k for s, k in zip(src, parts) if s == "*")
     return "/".join([next(caught) if d == "*" else d for d in dst] + parts[len(src):])
 
