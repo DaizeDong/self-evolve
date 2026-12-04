@@ -8,17 +8,28 @@
   show                       the effective view in this terminal; secrets are never resolved
   doctor                     stamp, stored validity, readiness under this environment
   migrate [--apply]          bring a legacy or older companion to this release's schema
+  migrate --inventory-local  record this machine's untracked companion and machine-local files
+  migrate --apply --local-only  move this machine's untracked files after pulling a migrated companion
+  migrate --finish           delete this clone's migration workspace once every machine is done
 
 Every verb takes --config-dir. `set` and `unset` validate the one document against the stored
 schema and write it atomically; they never see env, flags or defaults. `migrate` prints its plan by
 default; --apply writes in place and stages with git, never commits, and prints the undo command.
+A clone omits ignored files, so every machine records them (path, size, sha256, never values) in
+its own workspace <companion>/.git/skill-migrate/<transition>/local-map.json before it migrates or
+pulls a migration; --apply does this itself, and --local-only moves them along the declared
+data_moves and local_moves afterwards.
 """
 import argparse
 import copy
+import datetime as dt
+import hashlib
 import importlib.util
 import json
 import os
 import re
+import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -471,9 +482,226 @@ def plan(skill, root, args):
                    "reads": sorted(original)}
 
 
+# --- migration workspace and local files ----------------------------------------------------------
+LOCAL = "local:"
+
+
+def now():
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def machine():
+    return os.environ.get("CLAUDE_MACHINE_ID") or socket.gethostname().lower()
+
+
+def compiled_layout(skill, root):
+    from fleet_guards.runtime import layout_module
+    return layout_module().load(skill.repo, companion=Path(root))
+
+
+def workspace_root(root):
+    return Path(git(root, "rev-parse", "--absolute-git-dir").stdout.strip()) / "skill-migrate"
+
+
+def workspace(root, start, end):
+    return workspace_root(root) / ("v%d-v%d" % (start, end))
+
+
+REINSTALLED = {"__pycache__", "node_modules", ".pytest_cache"}
+
+
+def untracked_files(root):
+    """Untracked companion files, ignored or not: what a clone of the remote does not carry. Bytecode
+    and installed packages are rebuilt, not moved."""
+    listed = git(root, "ls-files", "-z", "--others").stdout.split("\0")
+    return sorted(r for r in listed if r and not REINSTALLED & set(r.split("/")) and not r.endswith(".pyc"))
+
+
+def inventory(skill, root):
+    """Every untracked companion file and every file under the machine-local root, with size and sha256."""
+    rows = []
+    for rel in untracked_files(root):
+        path = Path(root) / rel
+        if path.is_file():
+            rows.append({"area": "companion", "path": rel, "size": path.stat().st_size, "sha256": sha256_file(path)})
+    if skill.layout:
+        local = compiled_layout(skill, root).local_root()
+        if local.is_dir():
+            for path in sorted(local.rglob("*")):
+                if path.is_file():
+                    rows.append({"area": "local", "path": path.relative_to(local).as_posix(),
+                                 "size": path.stat().st_size, "sha256": sha256_file(path)})
+    return rows
+
+
+def record_local(skill, root, start, phase):
+    """Write this machine's local-map.json for the transition start -> current version once; return its path."""
+    ws = workspace(root, start, skill.version)
+    target = ws / "local-map.json"
+    if target.exists():
+        return target, False
+    ws.mkdir(parents=True, exist_ok=True)
+    stamp = skill.stamp(root)
+    value = {"skill": skill.name, "machine": machine(), "recorded": now(), "phase": phase,
+             "from_version": start, "to_version": skill.version,
+             "stamp": stamp if isinstance(stamp, dict) else None, "files": inventory(skill, root)}
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tmp, target)
+    return target, True
+
+
+def progress(ws, **row):
+    ws.mkdir(parents=True, exist_ok=True)
+    with open(ws / "progress.jsonl", "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(dict(row, at=now(), machine=machine()), ensure_ascii=False) + "\n")
+
+
+def moved(rule, key):
+    """key after one move rule, or None. Rules are prefixes; a `*` segment matches one segment and
+    fills the next `*` of the target."""
+    src, dst = rule["from"].rstrip("/").split("/"), rule["to"].rstrip("/").split("/")
+    parts = key.split("/")
+    if len(parts) < len(src) or any(s != "*" and s != k for s, k in zip(src, parts)):
+        return None
+    caught = iter(k for s, k in zip(src, parts) if s == "*")
+    return "/".join([next(caught) if d == "*" else d for d in dst] + parts[len(src):])
+
+
+def local_destination(chain, key):
+    """Where a recorded file belongs after the chain, through data_moves and local_moves; a
+    local_moves target starting with local: lands under the machine-local root."""
+    for t in chain:
+        for rule in t.get("data_moves", []) + t.get("local_moves", []):
+            target = moved(rule, key)
+            if target is not None:
+                key = target
+                break
+    return key
+
+
+def absolute(skill, root, key):
+    if key.startswith(LOCAL):
+        local = compiled_layout(skill, root).local_root()
+        target = Path(os.path.realpath(local / key[len(LOCAL):]))
+        if Path(os.path.realpath(local)) not in target.parents:
+            raise sc.ConfigError("%s would be written outside the machine-local root" % key)
+        return target
+    return inside(root, key)
+
+
+def move_local(skill, root, mapping):
+    """Move each recorded untracked file to its node; return the problems left for the owner."""
+    ws = mapping.parent
+    value = json.loads(mapping.read_text(encoding="utf-8"))
+    chain = [t for t in skill.migrations if t["from"] >= value["from_version"]]
+    lay = compiled_layout(skill, root) if skill.layout else None
+    problems, moved = [], 0
+    for row in value["files"]:
+        key = row["path"] if row["area"] == "companion" else LOCAL + row["path"]
+        dest_key = local_destination(chain, key)
+        src, dst = absolute(skill, root, key), absolute(skill, root, dest_key)
+        here = src.is_file() and sha256_file(src)
+        there = dst.is_file() and sha256_file(dst)
+        if dest_key != key:
+            if here and here != row["sha256"]:
+                problems.append("%s changed since it was recorded (%s, now %s); move it by hand" % (key, row["sha256"][:12], here[:12]))
+                continue
+            if there and there != row["sha256"]:
+                problems.append("%s exists with other bytes (%s) than %s (%s)" % (dest_key, there[:12], key, row["sha256"][:12]))
+                continue
+            if there and here:
+                src.unlink()  # interrupted: the destination is expected and the source still matches
+            elif here:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(src, dst)
+            elif not there:
+                problems.append("%s vanished and %s is absent; restore it from another copy" % (key, dest_key))
+                continue
+            if here:
+                moved += 1
+                progress(ws, op="move", source=key, destination=dest_key, sha256=row["sha256"])
+        if lay is not None and not dest_key.startswith(LOCAL) and lay.owner(dst) is None:
+            problems.append("no layout node owns %s; move it to its node by hand or delete it" % dest_key)
+    out("local files: %d recorded, %d moved" % (len(value["files"]), moved))
+    if skill.layout:
+        staged = set(git(root, "diff", "--cached", "--name-only").stdout.split())
+        problems += ["local secret %s is not ignored or is staged" % r for r in local_secret_files(skill, root)
+                     if r in staged or git(root, "check-ignore", "-q", "--", r, check=False).returncode]
+    return problems
+
+
+def cmd_inventory_local(skill, root):
+    state, detail = skill.classify(root)
+    if state not in ("legacy", "behind", "current"):
+        raise sc.ConfigError("inventory refuses a %s companion (%s)" % (state, detail))
+    start = {"legacy": 0, "behind": (skill.stamp(root) or {}).get("schema_version", 0)}.get(state)
+    phase = "before"
+    if state == "current":
+        last = [t for t in skill.migrations if t["to"] == skill.version]
+        start, phase = (last[0]["from"] if last else skill.version), "after"
+    target, written = record_local(skill, root, start, phase)
+    value = json.loads(target.read_text(encoding="utf-8"))
+    if not written:
+        out("already recorded %s (%s); delete it to record again" % (target, value["recorded"]))
+        return 0
+    out("recorded %d untracked and machine-local files (%s the migration) in %s"
+        % (len(value["files"]), phase, target))
+    for row in value["files"]:
+        out("  %-9s %s (%d bytes)" % (row["area"], shown_path(skill, row["path"]), row["size"]))
+    return 0
+
+
+def cmd_local_only(skill, root):
+    state, detail = skill.classify(root)
+    if state != "current":
+        raise sc.ConfigError("--local-only runs after pulling the migrated companion; this one is %s (%s)" % (state, detail))
+    ws_root = workspace_root(root)
+    maps = sorted(p for p in ws_root.glob("*/local-map.json")) if ws_root.is_dir() else []
+    maps = [p for p in maps if json.loads(p.read_text(encoding="utf-8")).get("phase") == "before"
+            and json.loads(p.read_text(encoding="utf-8")).get("to_version") == skill.version]
+    if not maps:
+        raise sc.ConfigError("no local-map.json recorded before the migration in %s; run migrate --inventory-local "
+                             "before pulling the migration commit, or move the untracked files by hand" % ws_root)
+    problems = []
+    for mapping in maps:
+        problems += move_local(skill, root, mapping)
+    for line in problems:
+        out("PROBLEM: " + line)
+    if not problems:
+        progress(maps[-1].parent, op="local-only", result="done")
+    return 1 if problems else 0
+
+
+def cmd_finish(skill, root):
+    ws_root = workspace_root(root)
+    if not ws_root.is_dir():
+        out("no migration workspace in %s" % ws_root)
+        return 0
+    shutil.rmtree(ws_root)
+    out("deleted %s" % ws_root)
+    return 0
+
+
 def cmd_migrate(skill, args):
     root, source = resolve(skill, args)
     root = Path(root)
+    if args.inventory_local:
+        return cmd_inventory_local(skill, root)
+    if args.finish:
+        return cmd_finish(skill, root)
+    if args.local_only:
+        if not args.apply:
+            raise sc.ConfigError("--local-only moves files; pass it with --apply")
+        return cmd_local_only(skill, root)
     state, p = plan(skill, root, args)
     if p is None:
         out("companion is %s; nothing to migrate" % state)
@@ -518,6 +746,18 @@ def cmd_migrate(skill, args):
         if dirty:
             out("REFUSED: uncommitted changes in the planned paths; commit them, then rerun")
         return 1
+    mapping, _ = record_local(skill, root, p["start"], "before")
+    ws = mapping.parent
+    preimages = ws / "preimages"
+    for rel in sorted(set(p["removes"]) | {r for r in p["writes"] if (root / r).is_file()}):
+        if (root / rel).is_file() and not (preimages / rel).exists():
+            (preimages / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(root / rel, preimages / rel)
+    (ws / "plan.json").write_text(json.dumps({
+        "recorded": now(), "from_version": p["start"], "to_version": skill.version, "release": skill.release,
+        "moves": p["moves"], "removes": [{"path": r, "sha256": sha256_file(root / r)} for r in p["removes"]],
+        "writes": sorted(p["writes"])}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    out("workspace %s: local-map.json, plan.json, preimages/" % ws)
     new = []
     for rel, value in p["writes"].items():
         if not (root / rel).exists():
@@ -546,6 +786,10 @@ def cmd_migrate(skill, args):
     if p["removes"]:
         git(root, "rm", "-q", "--", *p["removes"])
     git(root, "add", "--", *sorted(set(p["writes"]) | {sc.STAMP}))
+    progress(ws, op="apply", moves=len(p["moves"]), removes=len(p["removes"]), writes=len(p["writes"]))
+    local_problems = move_local(skill, root, mapping)
+    for line in local_problems:
+        out("PROBLEM: " + line)
     if skill.layout:
         leaked = git(root, "ls-files", "-ci", "--exclude-standard").stdout.split()
         if leaked:
@@ -572,7 +816,8 @@ def cmd_migrate(skill, args):
     if new:
         out("  git rm -r -q --cached --ignore-unmatch -- %s" % " ".join(new))
         out("  then delete: %s" % " ".join(new))
-    return 0
+    out("  local files moved are listed in %s; move each back by hand" % (ws / "progress.jsonl"))
+    return 1 if local_problems else 0
 
 
 def main(argv=None):
@@ -596,6 +841,12 @@ def main(argv=None):
     p.add_argument("--apply", action="store_true")
     p.add_argument("--prefer", action="append", help="source path that wins for a fact with two homes")
     p.add_argument("--previous-release", help="installed release before this one (legacy companions)")
+    p.add_argument("--inventory-local", action="store_true",
+                   help="record this machine's untracked and machine-local files (path, size, sha256)")
+    p.add_argument("--local-only", action="store_true",
+                   help="with --apply, after pulling a migrated companion: move this machine's recorded files")
+    p.add_argument("--finish", action="store_true",
+                   help="delete this clone's migration workspace once every machine has finished")
     args = ap.parse_args(argv)
     skill = sc.Skill(__file__)
     verbs = {"where": cmd_where, "init": cmd_init, "set": cmd_set, "unset": cmd_unset, "show": cmd_show,
