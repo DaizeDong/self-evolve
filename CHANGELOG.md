@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.3.0] - 2026-12-04
+
+### Changed
+- Storage follows `layout.json`, one described tree designed from the skill, read through `fleet_guards.runtime.layout`; it replaces `storage.contract.json`. Code reaches files by address, and `DATA.md` renders the tree.
+- Worktrees, agent and grader scratch, the EDGAR cache, calibration copies and B-target repositories move to the losable machine-local root `%LOCALAPPDATA%/skill-local/self-evolve-<id8>/`; the companion keeps only run records, review queues, calibration verdicts, history and research.
+- Review requests without a run folder go to `data/reviews/<run>/`. Run IDs are lowercase letters, digits, `-` and `_`.
+- `config.schema.json` schema 2 joins `settings` to its layout node; `config_cli.py migrate --apply` upgrades a companion (no run folder moves).
+- `SELF_EVOLVE_DATA_DIR` is retired; set `SELF_EVOLVE_CONFIG` to the companion root.
+
+### Removed
+- `tools/storage_retention.py`, the `retention.json` register and its schema and example: `protect` flags in the layout and skill-smith's retirement command replace them. The generated-scratch admission limit goes with it; the 32-run limit stays.
+
 ## [1.2.2] - 2026-12-02
 
 ### Added
