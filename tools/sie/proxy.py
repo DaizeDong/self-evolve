@@ -171,7 +171,8 @@ def _real_fetch(method: str, url: str, headers: dict, body: bytes) -> dict:  # p
 
 # ── Cross-request sequence anomaly detection (M2.9) ─────────────────────────
 
-_SEQ_FILE = "outbound_seq.jsonl"
+from tools.sie.runtime_data import part as _part
+_SEQ_FILE = _part("run-outbound")
 _FREQ_SPIKE_MAX = 100      # 单 run 单 kind 出站次数上限；超过视为频次突刺
 _MONOTONE_RUN_MIN = 6      # 连续单调字典序长度阈；≥此值视为逐字符编码信道
 

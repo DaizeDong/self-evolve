@@ -23,6 +23,7 @@ from tools.sie.statemachine import run_loop, _run_dir
 from tools.sie.events import replay
 from tools.sie.state import load_state
 from tools.sie import archive, gate_human
+from tools.sie.runtime_data import part
 
 
 def doctor(target):
@@ -203,7 +204,7 @@ def _main(argv: list[str] | None = None) -> int:
         except DataBoundaryError as exc:
             print(json.dumps({'status': 'uninitialized', 'reason': str(exc)}))
             return 0
-        if not os.path.isdir(rd) or not os.path.isfile(os.path.join(rd, 'state.json')):
+        if not os.path.isdir(rd) or not os.path.isfile(os.path.join(rd, part('run-state'))):
             print(json.dumps({'status': 'uninitialized', 'run_id': args.run_id}))
             return 0
         st = load_state(rd)
@@ -229,7 +230,7 @@ def _main(argv: list[str] | None = None) -> int:
         except DataBoundaryError as exc:
             print(json.dumps({'status': 'uninitialized', 'reason': str(exc)}))
             return 0
-        if not os.path.isfile(os.path.join(rd, 'events.jsonl')):
+        if not os.path.isfile(os.path.join(rd, part('run-events'))):
             print(json.dumps({'status': 'uninitialized', 'run_id': args.run_id}))
             return 0
         st = replay(rd)

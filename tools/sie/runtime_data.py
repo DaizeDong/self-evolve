@@ -1,10 +1,10 @@
-"""Resolve run state and disposable agent workspaces in the companion Git repository.
+"""Resolve self-evolve's storage by layout.json address.
 
-Writes are admitted by path checks only. The data root is decided by companion resolution
-(SELF_EVOLVE_DATA_DIR, SELF_EVOLVE_CONFIG, then the fleet_guards resolver) with no in-repository
-fallback, and a destination must be absolute and portable, outside this public tool tree and Git
-metadata, free of aliases, inside the companion worktree that governs it and, for records, inside its
-data/ layout. Commit-time fleet-guards hooks keep the companion's history out of public remotes.
+Run records live in the PRIVATE companion's data/ tree; worktrees and scratch live in the
+machine-local root. fleet_guards.runtime.layout resolves both, with no in-repository fallback. A
+destination must be absolute and portable, outside this public tool tree and Git metadata, free of
+links and inside one of those two roots; nothing else is checked per write. Commit-time fleet-guards
+hooks keep the companion's history out of public remotes.
 """
 from contextlib import contextmanager
 from functools import lru_cache
@@ -37,23 +37,6 @@ def _safe_path(value):
     if any(part.lower() == '.git' for part in resolved.parts[1:]):
         raise DataBoundaryError('Runtime data cannot reside in Git metadata')
     return resolved
-
-
-def _nearest_repository(path):
-    """The nearest .git marker (directory or linked-worktree file); a nested or bare repository is a boundary."""
-    try:
-        for candidate in (path, *path.parents):
-            marker = candidate/'.git'
-            if os.path.lexists(marker):
-                if not marker.is_file() and not marker.is_dir():
-                    raise DataBoundaryError('Invalid runtime Git worktree marker')
-                return candidate
-            if (candidate/'HEAD').is_file() and (candidate/'objects').is_dir():
-                raise DataBoundaryError('Runtime data cannot reside in a bare Git repository')
-    except OSError as exc:
-        raise DataBoundaryError('Cannot inspect runtime Git worktree markers: '
-                                +str(exc)[:480]) from exc
-    raise DataBoundaryError('Runtime directory is not inside a Git worktree')
 
 
 def _directory_metadata(value):
@@ -100,73 +83,95 @@ def _check_marker(repository):
         raise DataBoundaryError("Cannot inspect runtime Git marker") from exc
 
 
-def _directory_location(value):
+def layout():
+    """The compiled layout.json of this tool, bound to its PRIVATE companion."""
+    try:
+        from fleet_guards.runtime import layout as load
+    except ImportError as exc:
+        raise DataBoundaryError('fleet_guards is not installed; install it: '
+                                'pip install -e "$(git config --get fleet.guards)"') from exc
+    try:
+        return load(source_root=ROOT)
+    except (ValueError, RuntimeError, OSError) as exc:
+        raise DataBoundaryError(str(exc)[:480]) from exc
+
+
+def _roots():
+    """(layout, data root, local root); resolution runs afresh on every call."""
+    lay = layout()
+    try:
+        companion = lay.companion_root(required=False)
+    except (ValueError, RuntimeError, OSError) as exc:
+        raise DataBoundaryError(str(exc)[:480]) from exc
+    if companion is None:
+        raise DataBoundaryError('Uninitialized: clone the PRIVATE self-evolve-config companion beside this '
+                                'repository, or set SELF_EVOLVE_CONFIG to its root')
+    data, local = _safe_path(Path(companion)/'data'), _safe_path(lay.local_root())
+    for root in (data, local):
+        if root.is_relative_to(ROOT) or ROOT.is_relative_to(root):
+            raise DataBoundaryError('Runtime data requires a root outside this public tool')
+    return lay, data, local
+
+
+@lru_cache(maxsize=None)
+def part(address):
+    """A node's own path inside its parent folder, read from layout.json without disk access.
+
+    Code that already holds a run or archive folder names its parts by address through this.
+    """
+    def find(nodes):
+        for key, spec in (nodes or {}).items():
+            if key == address:
+                return spec['path']
+            found = find(spec.get('nodes'))
+            if found:
+                return found
+        return None
+    value = json.loads((ROOT/'layout.json').read_text(encoding='utf-8'))
+    sections = [*(value.get('companion') or {}).values(), value.get('local') or {}]
+    for section in sections:
+        found = isinstance(section, dict) and find(section.get('nodes'))
+        if found:
+            return found
+    raise DataBoundaryError('unknown layout address %s' % address)
+
+
+def _node(address, **params):
+    """The path of a layout address; parameters are checked by the layout."""
+    lay, _, _ = _roots()
+    return Path(lay.path(address, **params))
+
+
+def verify_directory(value, *, expected_repo=None):
+    """Return (path, root) for a runtime directory using path checks only.
+
+    The root is the companion data/ tree or the machine-local root that contains the path; when
+    `expected_repo` is given the path must lie in that root. No Git process runs.
+    """
     requested = Path(value).expanduser()
     path = _safe_path(requested)
     _directory_metadata(requested)
-    if path.is_relative_to(ROOT) or ROOT.is_relative_to(path):
-        raise DataBoundaryError("Runtime data requires a separate companion repository")
     existing = path
     while not existing.exists() and existing != existing.parent:
         existing = existing.parent
     if not existing.is_dir():
-        raise DataBoundaryError("Runtime directory resolves to a file")
-    return path, _nearest_repository(existing)
-
-
-def verify_directory(value, *, expected_repo=None):
-    """Return (path, repository) for a runtime directory using path checks only.
-
-    The governing repository is the nearest `.git` marker; it must be valid, separate from this tool
-    tree and, when given, equal to `expected_repo`. No Git process runs and no remote is consulted.
-    """
-    path, repository = _directory_location(value)
-    _check_marker(repository)
-    if (not path.is_relative_to(repository) or repository.is_relative_to(ROOT)
-            or ROOT.is_relative_to(repository)
-            or expected_repo is not None and repository != Path(expected_repo)):
-        raise DataBoundaryError('Runtime path crossed its private repository boundary')
-    return path, repository
-
-
-@lru_cache(maxsize=None)
-def _guard_resolver():
-    """The installed fleet_guards companion resolver, bound to this tool tree."""
-    try:
-        from fleet_guards.runtime import companion_resolver
-    except ImportError as exc:
-        raise DataBoundaryError('fleet_guards is not installed; install it: '
-                                'pip install -e "$(git config --get fleet.guards)"') from exc
-    return companion_resolver(source_root=ROOT)
-
-
-def _private_root_context():
-    """Discover the configured companion data root and its repository (path checks only).
-
-    Resolution runs afresh on every call; only the resolver binding is cached.
-    """
-    explicit = os.environ.get('SELF_EVOLVE_DATA_DIR')
-    if explicit:
-        root, repo = verify_directory(explicit)
-        if root != repo/'data':
-            raise DataBoundaryError('SELF_EVOLVE_DATA_DIR must select the companion data/ layout')
-        return root, repo
-    value = os.environ.get('SELF_EVOLVE_CONFIG')
-    configured = _safe_path(value) if value else None
-    value = _guard_resolver().resolve_companion_root('self-evolve')
-    if value is None:
-        raise DataBoundaryError('Uninitialized: clone the PRIVATE self-evolve-config companion, or set '
-                                'SELF_EVOLVE_CONFIG or SELF_EVOLVE_DATA_DIR to its Git repository')
-    selected, repo = verify_directory(value)
-    if selected != repo or configured is not None and configured != repo:
-        raise DataBoundaryError('SELF_EVOLVE_CONFIG must select the companion repository root')
-    return verify_directory(repo/'data', expected_repo=repo)
-
+        raise DataBoundaryError('Runtime directory resolves to a file')
+    _, data, local = _roots()
+    root = next((r for r in (data, local) if path.is_relative_to(r)), None)
+    if (root is None or path.is_relative_to(ROOT)
+            or expected_repo is not None and root != Path(expected_repo)):
+        raise DataBoundaryError('Runtime path is outside the companion data/ tree and the local root')
+    return path, root
 
 
 def private_root():
-    """Discover through the fleet_guards resolver, then check the path before any mkdir."""
-    return _private_root_context()[0]
+    """The companion data/ tree."""
+    return _roots()[1]
+
+
+def local_root():
+    """The machine-local root for losable scratch and worktrees."""
+    return _roots()[2]
 
 
 def validate_run_id(run_id):
@@ -182,42 +187,51 @@ def validate_run_id(run_id):
     return run_id
 
 
-def _target_component(target, run_id, kind):
-    validate_run_id(run_id)
+MAX_RUNS = 32
+
+
+def target_key(target):
+    """The target's folder name: sha256 of its resolved path."""
     target_path = Path(target).expanduser().resolve(strict=True)
     if not target_path.is_dir():
         raise ValueError('target must be a directory')
-    root, repo = _private_root_context()
-    identity = hashlib.sha256(os.path.normcase(str(target_path)).encode('utf-8')).hexdigest()
-    requested = root/'targets'/identity/kind/run_id
-    if kind == 'runs':
-        from tools.storage_retention import enforce_capacity
-        enforce_capacity(root, requested.relative_to(root).as_posix())
-    path, _ = verify_directory(requested, expected_repo=repo)
-    if not path.is_relative_to(root):
-        raise DataBoundaryError('Run directory escaped the private data root')
-    return path
+    return target_path, hashlib.sha256(os.path.normcase(str(target_path)).encode('utf-8')).hexdigest()
 
 
 def run_directory(target, run_id):
-    return _target_component(target, run_id, 'runs')
+    """The run folder (address `runs`); a new run is refused at MAX_RUNS retained runs."""
+    validate_run_id(run_id)
+    _, key = target_key(target)
+    lay, data, _ = _roots()
+    requested = Path(lay.path('runs', target=key, run=run_id))
+    if not requested.exists() and sum(1 for _ in lay.entries('runs')) >= MAX_RUNS:
+        raise ValueError('Run capacity reached; retire completed runs with their dependency review first')
+    return verify_directory(requested, expected_repo=data)[0]
+
+
+def review_directory(run_id):
+    """The review queue of a run that has no run folder (address `reviews`)."""
+    validate_run_id(run_id)
+    lay, data, _ = _roots()
+    return verify_directory(lay.path('reviews', run=run_id), expected_repo=data)[0]
 
 
 def worktree_directory(target, run_id):
-    """Locate source-only TOOL worktrees without creating a persistent DATA copy."""
+    """Locate a source-only worktree in the local `worktrees` tree, outside every DATA copy."""
     validate_run_id(run_id)
-    target_path = Path(target).expanduser().resolve(strict=True)
-    if not target_path.is_dir():
-        raise ValueError('target must be a directory')
-    _, repo = _private_root_context()
-    identity = hashlib.sha256(os.path.normcase(str(target_path)).encode('utf-8')).hexdigest()
-    workspace = repo.parent/'.worktrees'/'self-evolve'/repo.name/identity/run_id
+    target_path, key = target_key(target)
+    lay, data, local = _roots()
+    workspace = Path(lay.path('worktrees', sub=key+'/'+run_id))
     _directory_metadata(workspace)
     workspace = _safe_path(workspace)
     if (workspace.is_relative_to(ROOT) or workspace.is_relative_to(target_path)
-            or workspace.is_relative_to(repo) or target_path.is_relative_to(workspace)):
+            or workspace.is_relative_to(data) or target_path.is_relative_to(workspace)):
         raise DataBoundaryError('Source worktree must be separate from target, source and companion')
     return workspace
+
+
+def worktrees_root():
+    return _node('worktrees')
 
 
 def _file_in_parent(value, parent):
@@ -242,36 +256,29 @@ def _file_in_parent(value, parent):
 
 
 def _authorize_artifact(value, *, root):
-    """Refuse a destination outside the companion data/ root before the first mutation."""
+    """Refuse a destination outside the given root before the first mutation."""
     requested = Path(value).expanduser().absolute()
     if not requested.is_relative_to(root):
-        raise DataBoundaryError('Runtime artifact writes must stay in the companion data/ layout')
+        raise DataBoundaryError('Runtime artifact writes must stay in the companion data/ tree or the local root')
     return requested
 
 
 def private_file_path(value):
-    """Check one runtime file against a single companion resolution."""
-    data_root, repo = _private_root_context()
-    parent, _ = verify_directory(_safe_path(value).parent, expected_repo=repo)
-    return _authorize_artifact(_file_in_parent(value, parent), root=data_root)
+    """Check one runtime file against a single resolution."""
+    parent, root = verify_directory(_safe_path(value).parent)
+    return _authorize_artifact(_file_in_parent(value, parent), root=root)
 
 
 def runtime_directory(value):
-    """Check that the governing repository is the configured companion."""
-    root, repo = _private_root_context()
-    path, _ = verify_directory(value, expected_repo=repo)
-    return path
-
-
-def _make_directory(value, data_root, repo):
-    path, _ = verify_directory(value, expected_repo=repo)
-    _authorize_artifact(path, root=data_root)
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+    """Check a runtime directory in the companion data/ tree or the local root."""
+    return verify_directory(value)[0]
 
 
 def make_directory(value):
-    return _make_directory(value, *_private_root_context())
+    path, root = verify_directory(value)
+    _authorize_artifact(path, root=root)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def write_json(value, payload, *, append=False):
@@ -302,40 +309,33 @@ def write_json(value, payload, *, append=False):
         os.replace(temporary, path)
 
 
+def scratch_root(address):
+    """Create and return a local scratch tree: agent-work, grader-work, edgar-cache or calibration."""
+    if address not in ('agent-work', 'grader-work', 'edgar-cache', 'calibration'):
+        raise ValueError('unknown scratch area %s' % address)
+    return make_directory(_node(address))
+
+
 def temporary_directory(prefix):
-    """Allocate grader scratch alongside other runtime DATA, never in system temp."""
+    """Allocate grader scratch in the local root, never in system temp."""
     validate_run_id(prefix)
-    from tools.storage_retention import enforce_capacity
-    data_root, repo = _private_root_context()
-    enforce_capacity(data_root, 'grader-work')
-    root = _make_directory(data_root/'grader-work', data_root, repo)
-    path = _new_scratch_directory(root, prefix, data_root=data_root)
-    return str(verify_directory(path, expected_repo=repo)[0])
+    path = _new_scratch_directory(scratch_root('grader-work'), prefix)
+    return str(verify_directory(path)[0])
 
 
-def _new_scratch_directory(root, prefix, *, data_root=None):
+def _new_scratch_directory(root, prefix):
     """Check the concrete scratch name before exclusive directory creation."""
     validate_run_id(prefix)
-    path = _authorize_artifact(Path(root)/(prefix+uuid.uuid4().hex), root=data_root or private_root())
+    path, _ = verify_directory(Path(root)/(prefix+uuid.uuid4().hex))
     path.mkdir(mode=0o700)
     return path
 
 
 @contextmanager
 def agent_scratch():
-    """Own one private disposable working directory without changing process cwd."""
-    root, repo = _private_root_context()
-    from tools.storage_retention import enforce_capacity
-    enforce_capacity(root, 'agent-work')
-    scratch, _ = verify_directory(root/'agent-work', expected_repo=repo)
-    if not scratch.is_relative_to(root):
-        raise DataBoundaryError('Agent workspace escaped the private data root')
-    _authorize_artifact(scratch, root=root)
-    scratch.mkdir(parents=True, exist_ok=True)
-    verify_directory(scratch, expected_repo=repo)
-    path = _new_scratch_directory(scratch, 'call-', data_root=root)
+    """Own one disposable working directory without changing process cwd."""
+    path = _new_scratch_directory(scratch_root('agent-work'), 'call-')
     try:
-        path, _ = verify_directory(path, expected_repo=repo)
         yield path
     finally:
         _directory_metadata(path)

@@ -327,8 +327,7 @@ def resolve_accept(st: RunState, eval_out: dict, params: dict,
     force = cov_violation or sd["force_human"] or ("low_anchor_gain" in sd.get("alerts", []))
 
     if not_rejected and force:
-        _enqueue_dir = run_dir or str(runtime_data.private_root()/'human-review'/
-                                     runtime_data.validate_run_id(st.run_id))
+        _enqueue_dir = run_dir or str(runtime_data.review_directory(st.run_id))
         st.forced_review += 1
         _gate_human.enqueue(_enqueue_dir, {
             "run_id": st.run_id,
@@ -561,7 +560,10 @@ def _base_ref_worktree(run_dir: str) -> str | None:
         except (OSError, ValueError, RuntimeError):
             return None
     # Compatibility for callers inspecting an unfrozen, single-probe run.
-    wt = os.path.join(os.path.dirname(os.path.dirname(run_dir)), 'worktrees')
+    try:
+        wt = str(runtime_data.worktrees_root()/os.path.basename(os.path.dirname(os.path.dirname(run_dir))))
+    except runtime_data.DataBoundaryError:
+        return None
     if not os.path.isdir(wt):
         return None
     candidates = [os.path.join(wt, name) for name in os.listdir(wt)

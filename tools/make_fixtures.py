@@ -42,10 +42,7 @@ def synthetic_artifact(anchor_count=24):
 
 def disk_fixture_payloads():
     """The complete declared set of public FIXTURE files, by basename."""
-    return {
-        "retention.json.example": {"schema_version": 1, "source_commit": "a" * 40,
-                                   "protected_paths": [], "retirements": []},
-    }
+    return {}
 
 
 def _fixture_output_path(value):

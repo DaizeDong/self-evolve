@@ -2,9 +2,9 @@ from __future__ import annotations
 import json, os
 from dataclasses import replace
 from tools.sie.state import RunState
-from tools.sie.runtime_data import write_json
+from tools.sie.runtime_data import part, write_json
 
-EVENTS_FILE = "events.jsonl"
+EVENTS_FILE = part("run-events")
 
 
 def append_event(run_dir: str, event: dict) -> None:

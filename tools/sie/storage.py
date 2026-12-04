@@ -6,7 +6,7 @@ import stat
 from . import runtime_data
 
 
-MANIFEST_FILE = "storage-manifest.json"
+MANIFEST_FILE = runtime_data.part("run-inventory")
 CATEGORIES = ("CORE", "EVIDENCE", "DERIVED", "SCRATCH", "UNKNOWN")
 _MAX_ISSUES = 64
 _CACHE_NAMES = frozenset({

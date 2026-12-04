@@ -13,7 +13,7 @@
     }
   },
   "x-config": {
-    "schema_version": 1,
+    "schema_version": 2,
     "skill": "self-evolve",
     "discovery": {
       "env": "SELF_EVOLVE_CONFIG",
@@ -21,7 +21,7 @@
     },
     "documents": {
       "settings": {
-        "artifact": "config-settings"
+        "node": "settings"
       }
     },
     "env": {
@@ -39,7 +39,7 @@
       },
       "EDGAR_LOCAL_DATA_DIR": {
         "type": "string",
-        "description": "Set by the skill to a fresh private EDGAR cache under the companion's data/edgar-cache before each EDGAR use; a value supplied by the caller is replaced."
+        "description": "Set by the skill to a fresh EDGAR cache folder in the machine-local edgar-cache tree before each EDGAR use; a value supplied by the caller is replaced."
       }
     },
     "commands": {

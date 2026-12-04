@@ -6,22 +6,19 @@
     "Runtime DATA never resides in this public worktree, including ignored paths.",
     "fleet-guards data_boundary.py enforces declared paths through the .githooks shims (git config fleet.guards)."
   ],
-  "_audited": "Runtime records use tools/sie/runtime_data.py with exact companion data/ layout and path-only destination checks (no runtime visibility proof). New source-only Git worktrees live in the separate .worktrees/self-evolve namespace. Historical in-repository DATA paths remain blocked.",
+  "_audited": "Runtime records resolve by layout.json address through fleet_guards.runtime.layout: run records in the PRIVATE companion's data/ tree, worktrees and scratch in the machine-local root. Historical in-repository DATA paths remain blocked.",
   "data": [
     ".sie/",
     "runs/",
     "logs/",
     "_run/",
     ".nightrun/",
-    "examples/btarget/.sie/",
-    "retention.json"
+    "examples/btarget/.sie/"
   ],
   "data_sealed": [],
-  "fixture": [
-    "retention.json.example"
-  ],
-  "_data_home": "SELF_EVOLVE_DATA_DIR selects exactly the PRIVATE companion data/ path; SELF_EVOLVE_CONFIG selects its repository root. All runtime records remain versioned there; source working copies are transient TOOL.",
+  "fixture": [],
+  "_data_home": "layout.json is the only definition of what the PRIVATE companion holds; SELF_EVOLVE_CONFIG selects its root. Run records stay versioned there; worktrees and scratch are losable and machine-local.",
   "_calibration_defects": "tools/sie/calibration_defects/ is TOOL: public code-defect specifications with find/replace patches and pytest oracles, not personal or lifelike records. The calibration runner requires these tracked specifications.",
-  "_fixture_generation": "tools/make_fixtures.py generates retention.json.example and the synthetic artifact behind the B-target scripts' --synthetic mode. Synthetic issuers and example.com sources are not real financial evidence.",
+  "_fixture_generation": "tools/make_fixtures.py generates the synthetic artifact behind the B-target scripts' --synthetic mode. Synthetic issuers and example.com sources are not real financial evidence.",
   "_readme_diagrams": "docs/diagrams/ holds the workflow DOT source and the PNG the README embeds, rendered with skill-smith tools/render_diagrams.py; they contain no runtime DATA."
 }

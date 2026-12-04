@@ -11,7 +11,7 @@ evidence-based acceptance.
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
 [![Version: v1.2.2](https://img.shields.io/badge/Version-v1.2.2-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
 [![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
 <!-- /generated:badges -->
 
@@ -46,10 +46,12 @@ cd self-evolve && git config core.hooksPath .githooks
 python -m pip install -r requirements.txt -e "$(git config --get fleet.guards)"
 ```
 
-Real runs write only to a PRIVATE companion selected by `SELF_EVOLVE_CONFIG` or
-`SELF_EVOLVE_DATA_DIR`; without one, writers fail. Run defaults and timeouts live in its
-`config/settings.json`, described field by field in [CONFIG.md](CONFIG.md). Selection and CLI:
-[runtime.md](skills/self-evolve/reference/runtime.md). Layout, retention and recovery: [DATA.md](DATA.md).
+Real runs write only to the PRIVATE companion `self-evolve-config`, cloned beside this repository
+or selected by `SELF_EVOLVE_CONFIG`; without one, writers fail. Worktrees and scratch go to a
+losable machine-local folder. [layout.json](layout.json) defines every stored file, and
+[DATA.md](DATA.md) shows the tree with recovery limits. Run defaults and timeouts live in the
+companion's `config/settings.json`, described field by field in [CONFIG.md](CONFIG.md). Selection
+and CLI: [runtime.md](skills/self-evolve/reference/runtime.md).
 
 ## Limits
 
@@ -80,3 +82,28 @@ Built with [skill-smith](https://github.com/DaizeDong/skill-smith) (MIT); self-e
 ## License
 
 MIT, see [LICENSE](LICENSE). Releases are in [CHANGELOG.md](CHANGELOG.md).
+
+<!-- generated:badges -->
+[![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
+[![Version: v1.2.2](https://img.shields.io/badge/Version-v1.2.2-blue)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
+[![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
+<!-- /generated:badges -->
+
+<!-- generated:install -->
+```text
+/plugin install github:DaizeDong/self-evolve
+```
+<!-- /generated:install -->
+
+<!-- generated:docs -->
+- [CONFIG.md](CONFIG.md)
+- [DATA.md](DATA.md)
+- [PHILOSOPHY.md](PHILOSOPHY.md)
+- [ROADMAP.md](ROADMAP.md)
+<!-- /generated:docs -->
+
+<!-- generated:languages -->
+**English** | [简体中文](README_CN.md)
+<!-- /generated:languages -->

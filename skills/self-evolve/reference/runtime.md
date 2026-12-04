@@ -2,55 +2,43 @@
 
 ## Configuration
 
-The target must have Git history and usable evaluation evidence. Runtime DATA
-uses exactly `<companion>/data/`; arbitrary subdirectories and the companion root
-are rejected before writing. The directory may be absent when its existing
-companion repository is selected. Discovery order is:
+The target must have Git history and usable evaluation evidence. Storage follows
+[layout.json](../../../layout.json), resolved by `fleet_guards.runtime.layout`:
+run records in the companion's `data/` tree, worktrees and scratch in the
+machine-local root `%LOCALAPPDATA%/skill-local/self-evolve-<id8>/`. The companion
+is found in this order:
 
-1. `SELF_EVOLVE_DATA_DIR`, the absolute `<companion>/data/` path.
-2. `SELF_EVOLVE_CONFIG`, the absolute companion repository root.
-3. `self-evolve-config` sibling candidates the shared resolver identifies by origin name or marker.
+1. `SELF_EVOLVE_CONFIG`, the absolute companion repository root.
+2. The `self-evolve-config` sibling of this repository, proven by its origin name or `.companion` marker.
 
-There is no home-directory candidate. Sibling candidates still require a Git
-worktree and the same `data/` layout.
-An invalid explicit selection fails; it never falls through to another store.
-When switching A to B, clear inherited DATA_DIR before setting
-CONFIG to B, or set DATA_DIR explicitly to B's `data/`. Use `doctor` to inspect
-the resolved `private_data.path` before `init`; repeat for A to verify switching
-back. Settings (run defaults, evaluation timeouts, calibration) live in the
-same companion's `config/settings.json`; every field, default and override is in
-[CONFIG.md](../../../CONFIG.md), and `skills/self-evolve/scripts/config_cli.py`
-initializes, inspects and migrates them. Clone the intended PRIVATE companion,
-select it, inspect doctor, then `init` to create a run. Missing data does not
-authorize an unversioned directory or a new companion repository.
+There is no home-directory candidate and no fallback into this repository. An
+invalid explicit selection fails; it never falls through to another store.
+`SELF_EVOLVE_DATA_DIR` is retired: set `SELF_EVOLVE_CONFIG` to the companion root
+instead. To switch companions, set `SELF_EVOLVE_CONFIG` and read
+`private_data.path` from `doctor` before `init`; the local root follows the
+companion, so two companions never share scratch. Settings (run defaults,
+evaluation timeouts, calibration) live in the companion's `config/settings.json`;
+every field, default and override is in [CONFIG.md](../../../CONFIG.md), and
+`skills/self-evolve/scripts/config_cli.py` initializes, inspects and migrates
+them. Missing data does not authorize an unversioned directory or a new
+companion repository.
 
-Real run state, model scratch and reports stay in that companion. Source-only
-Git working copies use `<companion-parent>/.worktrees/self-evolve/<companion-name>/`
-`<target-key>/<run-id>/`. They are transient TOOL copies, outside persistent
-DATA, and must not serve as a destination for real run records. They retain
-native detached Git worktree and resume semantics. Existing candidates in
-`data/targets/<target-key>/worktrees/<run-id>/` are resumed only after validating
-their Git ownership; they are never silently moved or removed. Review their
-active dependencies before an explicit `git worktree move` to the new layout,
-and reconcile frozen profile paths before resuming. Legacy nested candidates
-remain a visible companion inventory exception until that migration is complete.
-Storage and retention are defined in [DATA.md](../../../DATA.md).
+Source-only Git worktrees live in the local `worktrees` tree at
+`<target-key>/<run-id>/`. They keep native detached Git worktree and resume
+semantics, are never a destination for run records, and are losable: a missing
+worktree is recreated at the base revision. Storage and recovery limits are in
+[DATA.md](../../../DATA.md).
 
 Before writing, the runtime checks paths only: no receipt, no remote lookup and
-no Git process. The destination
-must be absolute and portable, outside this tool tree and Git metadata, free of
-symbolic links, junctions and hard-linked files, governed by a valid `.git` marker
-of the configured companion (a nested repository is refused) and inside its
-`data/` layout. A failed check stops the write before parent creation; there is
-no fallback into the tool repo. Keeping the companion off public remotes is the
-job of the commit-time fleet-guards hooks. Target, state and manifest JSON
-staging has exact transient declarations separate from the retained final
-artifacts. Archive and holdout subtrees keep their existing core recovery
-protection.
+no Git process. The destination must be absolute and portable, outside this tool
+tree and Git metadata, free of symbolic links, junctions and hard-linked files,
+and inside the companion `data/` tree or the local root. A failed check stops the
+write before parent creation. Keeping the companion off public remotes is the job
+of the commit-time fleet-guards hooks.
 
 Keep `fleet_guards` installed (`pip install -e "$(git config --get fleet.guards)"`); its resolver discovers the companion.
 Set `EDGAR_IDENTITY` privately when factual verification is needed; the skill
-places the EDGAR cache in the companion itself.
+places the EDGAR cache in the local `edgar-cache` tree.
 
 ## CLI
 
@@ -107,7 +95,7 @@ All model calls use installed `llmcall`: agent work calls
 Routing, model, effort, timeout, and fallback remain at installed defaults.
 Legacy compatibility arguments do not override that policy.
 
-Each agent call uses a disposable cwd in the PRIVATE companion and leaves the
+Each agent call uses a disposable cwd in the local `agent-work` tree and leaves the
 parent cwd unchanged. Results retain actual provider, normalized family, attempts,
 policy metadata, and errors. Only successful known, different actual families
 establish heterogeneous review. Requested aliases and preflight checks cannot

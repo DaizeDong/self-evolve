@@ -10,7 +10,7 @@
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
 [![Version: v1.2.2](https://img.shields.io/badge/Version-v1.2.2-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
 [![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
 <!-- /generated:badges -->
 
@@ -40,7 +40,7 @@ cd self-evolve && git config core.hooksPath .githooks
 python -m pip install -r requirements.txt -e "$(git config --get fleet.guards)"
 ```
 
-真实运行只写入私有伴生仓，由 `SELF_EVOLVE_CONFIG` 或 `SELF_EVOLVE_DATA_DIR` 指定；没有伴生仓，写入直接失败。运行默认值和超时设置放在伴生仓的 `config/settings.json` 里，每个字段的说明见 [CONFIG.md](CONFIG.md)。伴生仓怎么选、命令行怎么用，见 [runtime.md](skills/self-evolve/reference/runtime.md)；目录布局、保留策略和恢复办法见 [DATA.md](DATA.md)。
+真实运行只写入私有伴生仓 `self-evolve-config`，它放在本仓旁边，或用 `SELF_EVOLVE_CONFIG` 指定；没有伴生仓，写入直接失败。工作树和临时文件放在本机的可丢弃目录里。存哪些文件、放在哪里，只由 [layout.json](layout.json) 规定，[DATA.md](DATA.md) 画出整棵树并说明恢复的边界。运行默认值和超时设置放在伴生仓的 `config/settings.json` 里，每个字段的说明见 [CONFIG.md](CONFIG.md)。伴生仓怎么选、命令行怎么用，见 [runtime.md](skills/self-evolve/reference/runtime.md)。
 
 ## 局限
 
@@ -68,3 +68,28 @@ python -m pip install -r requirements.txt -e "$(git config --get fleet.guards)"
 ## 许可
 
 MIT 许可，见 [LICENSE](LICENSE)。版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+<!-- generated:badges -->
+[![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
+[![Version: v1.2.2](https://img.shields.io/badge/Version-v1.2.2-blue)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
+[![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
+<!-- /generated:badges -->
+
+<!-- generated:install -->
+```text
+/plugin install github:DaizeDong/self-evolve
+```
+<!-- /generated:install -->
+
+<!-- generated:languages -->
+[English](README.md) | **简体中文**
+<!-- /generated:languages -->
+
+<!-- generated:docs -->
+- [CONFIG.md](CONFIG.md)（英文）
+- [DATA.md](DATA.md)（英文）
+- [PHILOSOPHY.md](PHILOSOPHY.md)（英文）
+- [ROADMAP.md](ROADMAP.md)（英文）
+<!-- /generated:docs -->

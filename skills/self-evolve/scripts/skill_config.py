@@ -1,4 +1,4 @@
-# generated: skill-config loader v1; regenerate, do not edit
+# generated: skill-config loader v2; regenerate, do not edit
 """Read-only configuration loader for this skill. CONFIG.md describes every field.
 
     cfg = load_config(__file__, cli=vars(args))   # parser built with argument_default=argparse.SUPPRESS
@@ -6,7 +6,8 @@
     cfg.secret("chat_bot"); cfg.asset("reply_template")
 
 The schema is config.schema.json at the repository root; files live in the private companion found
-through fleet_guards.runtime. Order: resolve and classify the root, parse the present documents,
+through fleet_guards.runtime, at the paths layout.json gives their nodes (storage.contract.json rows in
+a repository that has not migrated). Order: resolve and classify the root, parse the present documents,
 check them against the stored schema (the schema without `required`), merge declared env and CLI
 overrides, materialize always-active groups and fill defaults, validate the effective view, run the
 declared cross-field checks, freeze. There is no fallback to repository files, examples or the home
@@ -24,7 +25,7 @@ import re
 import types
 from pathlib import Path
 
-LOADER_VERSION = 1
+LOADER_VERSION = 2
 STAMP = ".skill-config.json"
 MARKER = ".companion"
 EXIT_SCHEDULED = 75
@@ -177,8 +178,39 @@ def _violation(err):
     return "violates %s%s (%s)" % (err.validator, " %s" % shown if shown is not None else "", _type_name(err.instance))
 
 
+def layout_rows(repo):
+    """{address: row} for the companion nodes of layout.json; a parameter or a tree reads as `*`/`**`."""
+    try:
+        from fleet_guards.runtime import layout_module
+    except ImportError as exc:
+        raise ConfigError("the fleet_guards package is not importable; install it, then rerun") from exc
+    lay = layout_module().compile_value(_json(repo / "layout.json"))
+    rows = {}
+    for address, node in lay.nodes.items():
+        if node.place != "companion" or not node.template:
+            continue
+        pattern = re.sub(r"\{[a-z][a-z0-9_]*\}", "*", node.template) + ("/**" if node.shape == "tree" else "")
+        rows[address] = {"artifact_id": address, "path_pattern": pattern, "purpose": node.description,
+                         "section": node.section, "shape": node.shape}
+    return rows
+
+
+def ref_of(spec):
+    """The node address (layout v2) or artifact id (v1) a descriptor entry names."""
+    return spec.get("node") or spec.get("artifact")
+
+
+def source_ref(source):
+    """(address or artifact id, key) of a `node:` or `artifact:` secret source; None for env."""
+    kind, _, rest = source.partition(":")
+    if kind not in ("node", "artifact"):
+        return None
+    address, _, key = rest.partition("#")
+    return address, key
+
+
 class Skill:
-    """The skill's declarations: config.schema.json, its storage rows and migrations.json."""
+    """The skill's declarations: config.schema.json, its layout (or storage rows) and migrations.json."""
 
     def __init__(self, start):
         here = Path(os.path.realpath(start))
@@ -191,8 +223,12 @@ class Skill:
         self.x = self.schema["x-config"]
         self.name = self.x["skill"]
         self.version = self.x["schema_version"]
-        contract = _json(repo / "storage.contract.json")
-        self.rows = {a["artifact_id"]: a for a in contract.get("artifacts", [])}
+        self.layout = (repo / "layout.json").is_file()
+        if self.layout:
+            self.rows = layout_rows(repo)
+        else:
+            contract = _json(repo / "storage.contract.json")
+            self.rows = {a["artifact_id"]: a for a in contract.get("artifacts", [])}
         cli_rel = self.x.get("commands", {}).get("cli") or "skills/%s/scripts/config_cli.py" % self.name
         self.skill_dir = Path(cli_rel).parent.parent  # skills/<dir>; a multi-skill plugin names its entry dir
         migrations = repo / self.skill_dir / "config" / "migrations.json"
@@ -220,8 +256,16 @@ class Skill:
     def documents(self):
         return self.x.get("documents", {})
 
+    @staticmethod
+    def ref_of(spec):
+        return ref_of(spec)
+
+    @staticmethod
+    def source_ref(source):
+        return source_ref(source)
+
     def doc_pattern(self, doc):
-        return self.rows[self.documents()[doc]["artifact"]]["path_pattern"]
+        return self.rows[ref_of(self.documents()[doc])]["path_pattern"]
 
     def is_collection(self, doc):
         return "*" in self.doc_pattern(doc)
@@ -371,7 +415,8 @@ class Skill:
         markers = [pattern_regex(m) for m in self.legacy_markers()]
         if any(m.match(f) for m in markers for f in files):
             return "legacy", "legacy files present"
-        allowed_top = {".git", "README.md", ".gitignore", ".gitattributes", MARKER, "secrets", "automation", "data"}
+        allowed_top = {".git", "README.md", ".gitignore", ".gitattributes", MARKER, "secrets", "automation", "data",
+                       "notes"}
         stray = sorted({f.split("/")[0] for f in files} - allowed_top)
         declared = self.declared_patterns()
         data_hits = [f for f in files if f.startswith("data/") and f != "data/.gitkeep"
@@ -568,9 +613,10 @@ class Config:
 
     def asset(self, asset_id):
         spec = self.skill.x.get("assets", {})[asset_id]
-        path = self.root / self.skill.rows[spec["artifact"]]["path_pattern"]
+        rel = self.skill.rows[ref_of(spec)]["path_pattern"]
+        path = self.root / rel
         if spec["required"] and not path.is_file():
-            raise ConfigError("asset %s is required: write %s" % (asset_id, self.skill.rows[spec["artifact"]]["path_pattern"]))
+            raise ConfigError("asset %s is required: write %s" % (asset_id, rel))
         return path
 
     def env(self, name):
@@ -594,7 +640,7 @@ def read_secret_source(skill, root, source, environ):
     kind, _, ref = source.partition(":")
     if kind == "env":
         return environ.get(ref) or None
-    artifact, _, key = ref.partition("#")
+    artifact, key = source_ref(source)
     path = Path(root) / skill.rows[artifact]["path_pattern"]
     if not path.is_file():
         return None

@@ -1,9 +1,9 @@
 from __future__ import annotations
 import json, os, time, uuid
 from pathlib import Path
-from .runtime_data import private_file_path, write_json
+from .runtime_data import part, private_file_path, write_json
 
-PENDING = "pending_actions.jsonl"
+PENDING = part("run-reviews")
 
 _TERMINAL_STATUSES = {"approved", "skipped", "expired"}
 

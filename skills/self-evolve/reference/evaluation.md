@@ -116,13 +116,13 @@ Generate public fixtures with `tools/make_fixtures.py`. Real selected artifacts
 and reports must follow [DATA.md](../../../DATA.md).
 
 `skills/self-evolve/scripts/validate_btarget.py --synthetic` checks structural B classification in
-private scratch. `--artifact <absolute-private-json>` selects a real private
+local scratch. `--artifact <absolute-private-json>` selects a real private
 input. It does not verify facts or demonstrate ACCEPT. Optional `--live` requests
 one llmcall proposal and reports its structure.
 
 `skills/self-evolve/scripts/setup_btarget_repo.py` requires either input choice plus
-`--private-remote <remote>`. The destination stays beneath the configured
-companion data root; give the target its own PRIVATE remote. Setup uses Git
+`--private-remote <remote>`. The destination stays beneath the local `btargets`
+tree; give the target its own PRIVATE remote. Setup uses Git
 identity and hooks and does not push.
 
 Calibration remeasures each oracle for every accepted snapshot. Imported helpers

@@ -1,4 +1,4 @@
-# generated: skill-config loader v1; regenerate, do not edit
+# generated: skill-config loader v2; regenerate, do not edit
 """Owner commands for this skill's configuration companion. CONFIG.md describes every field.
 
   where                      the configuration root, its source, the data directory and the state
@@ -18,6 +18,7 @@ import copy
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,8 +26,33 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import skill_config as sc  # noqa: E402
 
-GITIGNORE = ("__pycache__/\n*.pyc\n.pytest_cache/\n.scratch/\n.staging/\nscratch/\ntmp/\n*.tmp\n*.log\n"
-             "*.stackdump\n.DS_Store\nThumbs.db\nsecrets/*\n!secrets/README.md\n")
+TRANSIENT = ("__pycache__/\n*.pyc\n.pytest_cache/\n.scratch/\n.staging/\nscratch/\ntmp/\n*.tmp\n*.log\n"
+             "*.stackdump\n.DS_Store\nThumbs.db\n")
+GITIGNORE = TRANSIENT + "secrets/*\n!secrets/README.md\n"
+
+
+def gitignore(skill):
+    """The companion .gitignore: transient files, plus, under layout.json, each secret with track local."""
+    if not skill.layout:
+        return GITIGNORE
+    from fleet_guards.runtime import layout_module
+    lay = layout_module().compile_value(sc._json(skill.repo / "layout.json"))
+    return "# Generated from layout.json of %s; regenerate, do not edit.\n%s%s" % (
+        skill.name, TRANSIENT, "".join(line + "\n" for line in lay.gitignore_lines()))
+
+
+def local_secret_files(skill, root):
+    """Existing files under the secrets that layout.json keeps machine-local (track local)."""
+    from fleet_guards.runtime import layout_module
+    lay = layout_module().compile_value(sc._json(skill.repo / "layout.json"))
+    star = lambda t: re.sub(r"\{[a-z][a-z0-9_]*\}", "*", t)
+    found = set()
+    for n in lay.nodes.values():
+        if n.place != "companion" or n.section != "secrets" or n.track != "local" or not n.template:
+            continue
+        pattern = star(n.dir) + "/**/*" if n.exclusive else star(n.template)
+        found.update(p.relative_to(root).as_posix() for p in Path(root).glob(pattern) if p.is_file())
+    return sorted(found)
 
 
 def out(text=""):
@@ -118,12 +144,16 @@ def cmd_where(skill, args):
     root, source = resolve(skill, args)
     state, detail = skill.classify(root)
     try:
-        from fleet_guards.runtime import companion_resolver
-        data = companion_resolver(source_root=str(skill.repo)).resolve_data_dir(skill.name)
+        if skill.layout:
+            from fleet_guards.runtime import layout
+            data = "layout.json, local root %s" % layout(source_root=str(skill.repo), companion=str(root)).local_root()
+        else:
+            from fleet_guards.runtime import companion_resolver
+            data = companion_resolver(source_root=str(skill.repo)).resolve_data_dir(skill.name)
     except Exception as exc:  # noqa: BLE001  report, never hide
         data = "unresolved (%s)" % type(exc).__name__
     out("config root: %s (%s)" % (root, source))
-    out("data dir:    %s" % data)
+    out("data:        %s" % data)
     out("state:       %s, %s" % (state, detail))
     return 0
 
@@ -145,11 +175,12 @@ def cmd_init(skill, args):
         (root / sc.MARKER).write_text(skill.name + "\n", encoding="utf-8", newline="\n")
         write_json(root, sc.STAMP, stamp_value(skill))
         if not (root / ".gitignore").exists():
-            (root / ".gitignore").write_text(GITIGNORE, encoding="utf-8", newline="\n")
-        (root / "data").mkdir(exist_ok=True)
-        if not any((root / "data").iterdir()):
-            (root / "data" / ".gitkeep").write_text("", encoding="utf-8")
-        if skill.x.get("secrets"):
+            (root / ".gitignore").write_text(gitignore(skill), encoding="utf-8", newline="\n")
+        if not skill.layout:
+            (root / "data").mkdir(exist_ok=True)
+            if not any((root / "data").iterdir()):
+                (root / "data" / ".gitkeep").write_text("", encoding="utf-8")
+        if skill.x.get("secrets") and not skill.layout:
             (root / "secrets").mkdir(exist_ok=True)
             (root / "secrets" / "README.md").write_text(secrets_readme(skill), encoding="utf-8", newline="\n")
         out("initialized %s at schema %d" % (root, skill.version))
@@ -170,9 +201,8 @@ def secrets_readme(skill):
                                                      ", ".join("`%s`" % s for s in spec["sources"])))
     for name, spec in skill.x.get("secrets", {}).items():
         for source in spec["sources"]:
-            if source.startswith("artifact:"):
-                artifact = source[len("artifact:"):].split("#")[0]
-                lines.append("- `%s` is read from `%s`." % (source, skill.rows[artifact]["path_pattern"]))
+            if sc.source_ref(source):
+                lines.append("- `%s` is read from `%s`." % (source, skill.rows[sc.source_ref(source)[0]]["path_pattern"]))
     return "\n".join(lines) + "\n"
 
 
@@ -226,10 +256,15 @@ def cmd_doctor(skill, args):
     root, source = resolve(skill, args)
     out("config root: %s (%s)" % (root, source))
     try:
-        from fleet_guards.runtime import companion_resolver
-        out("data dir:    %s" % companion_resolver(source_root=str(skill.repo)).resolve_data_dir(skill.name))
+        if skill.layout:
+            from fleet_guards.runtime import layout
+            lay = layout(source_root=str(skill.repo), companion=str(root))
+            out("layout:      %d nodes; local root %s" % (len(lay.nodes), lay.local_root()))
+        else:
+            from fleet_guards.runtime import companion_resolver
+            out("data dir:    %s" % companion_resolver(source_root=str(skill.repo)).resolve_data_dir(skill.name))
     except Exception as exc:  # noqa: BLE001
-        out("data dir:    unresolved (%s)" % type(exc).__name__)
+        out("%s unresolved (%s: %s)" % ("layout:" if skill.layout else "data dir:", type(exc).__name__, exc))
     state, detail = skill.classify(root)
     out("stamp:       %s, %s" % (state, detail))
     try:
@@ -250,7 +285,7 @@ def cmd_doctor(skill, args):
             out("  " + p)
         ready = not effective
     for aid, spec in skill.x.get("assets", {}).items():
-        rel = skill.rows[spec["artifact"]]["path_pattern"]
+        rel = skill.rows[sc.ref_of(spec)]["path_pattern"]
         present = (Path(root) / rel).is_file()
         out("asset %s: %s%s" % (aid, "present" if present else "absent", " (required)" if spec["required"] else ""))
         ready = ready and (present or not spec["required"])
@@ -371,7 +406,7 @@ def plan(skill, root, args):
     sources = sorted(source_of)
     tree = read_tree(root, sorted(set(doc_paths) | set(sources)))
     original = copy.deepcopy(tree)
-    conflicts, moves, env_set = [], [], []
+    conflicts, moves, env_set, deletes = [], [], [], []
     for t in chain:
         if t["kind"] == "transform" and t.get("module"):
             path = skill.repo / skill.skill_dir / "config" / "migrations" / t["module"]
@@ -397,10 +432,14 @@ def plan(skill, root, args):
                     conflicts.append("legacy env %s is set and no file holds its value; move it into the "
                                      "companion or unset it, then rerun" % name)
         for move in t.get("data_moves", []):
-            if (Path(root) / move["to"]).exists():
-                conflicts.append("data move target %s already exists; nothing is merged" % move["to"])
-            elif (Path(root) / move["from"]).exists():
+            src, dst = (Path(root) / move["from"]).exists(), (Path(root) / move["to"]).exists()
+            if src and dst:
+                conflicts.append("data move target %s already exists beside its source; nothing is merged" % move["to"])
+            elif src:
                 moves.append(move)
+        for rel in t.get("data_deletes", []):
+            if (Path(root) / rel).is_file():
+                deletes.append(rel)
     writes = {p: v for p, v in tree.items() if p not in original or original[p] != v}
     removes = sorted(p for p in original if p not in tree)
     for rel in [*writes, *removes] + [m[k] for t in chain for m in t.get("data_moves", []) for k in ("from", "to")]:
@@ -427,7 +466,7 @@ def plan(skill, root, args):
         elif pattern in tree:
             view[doc] = tree[pattern]
     stored = skill.problems(view, stored=True)
-    return state, {"chain": chain, "start": start, "writes": writes, "removes": removes, "moves": moves,
+    return state, {"chain": chain, "start": start, "writes": writes, "removes": removes + sorted(set(deletes)), "moves": moves,
                    "unmatched": unmatched, "conflicts": conflicts, "env_set": env_set, "stored": stored,
                    "reads": sorted(original)}
 
@@ -444,6 +483,10 @@ def cmd_migrate(skill, args):
     for rel in shown_paths(skill, p["writes"]):
         out("  write  %s" % rel)
     out("  write  %s (stamp, schema %d)" % (sc.STAMP, skill.version))
+    if skill.layout:
+        out("  write  .gitignore (from layout.json, before anything moves)")
+        if not (root / sc.MARKER).exists():
+            out("  write  %s" % sc.MARKER)
     for rel in shown_paths(skill, p["removes"]):
         out("  remove %s" % rel)
     for m in p["moves"]:
@@ -488,6 +531,13 @@ def cmd_migrate(skill, args):
     if not (root / sc.STAMP).exists():
         new.append(sc.STAMP)
     write_json(root, sc.STAMP, stamp_value(skill))
+    if skill.layout:
+        # Ignore rules first: the target layout's .gitignore is written before anything moves.
+        (root / ".gitignore").write_text(gitignore(skill), encoding="utf-8", newline="\n")
+        if not (root / sc.MARKER).exists():
+            (root / sc.MARKER).write_text(skill.name + "\n", encoding="utf-8", newline="\n")
+            new.append(sc.MARKER)
+        p["writes"].update({".gitignore": None, sc.MARKER: None})
     for m in p["moves"]:
         inside(root, m["from"])
         inside(root, m["to"]).parent.mkdir(parents=True, exist_ok=True)
@@ -496,6 +546,18 @@ def cmd_migrate(skill, args):
     if p["removes"]:
         git(root, "rm", "-q", "--", *p["removes"])
     git(root, "add", "--", *sorted(set(p["writes"]) | {sc.STAMP}))
+    if skill.layout:
+        leaked = git(root, "ls-files", "-ci", "--exclude-standard").stdout.split()
+        if leaked:
+            raise sc.ConfigError("tracked files match the new ignore rules (%d); untrack them or fix layout.json: %s"
+                                 % (len(leaked), ", ".join(shown_paths(skill, leaked[:5]))))
+        staged = set(git(root, "diff", "--cached", "--name-only").stdout.split())
+        exposed = [r for r in local_secret_files(skill, root)
+                   if r in staged or git(root, "check-ignore", "-q", "--", r, check=False).returncode]
+        if exposed:
+            raise sc.ConfigError("local secrets are not ignored or are staged (%d); fix layout.json or unstage: %s"
+                                 % (len(exposed), ", ".join(shown_paths(skill, exposed[:5]))))
+        out("regenerate the companion README before the commit: companion_readme.py <main-repo> %s" % root)
     restore = sorted(set(existing) | set(p["removes"]))
     out("staged; review with git diff --cached, then commit:")
     out("")

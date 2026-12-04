@@ -29,7 +29,7 @@ from pathlib import Path
 
 from . import runtime_data
 
-TARGET_FILE = "target.json"
+TARGET_FILE = runtime_data.part("run-profile")
 
 _DEFAULT_HOLDOUT_FRAC = 0.3
 

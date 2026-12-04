@@ -4,6 +4,23 @@
       "from": 0, "to": 1, "kind": "identity",
       "summary": "Adopt config.schema.json; run defaults, grader and probe timeouts and the calibration control move from built-in values into settings with their former values as defaults, and SIE_GRADER_TIMEOUT, SIE_EXEC_PROBE_TIMEOUT and SIE_CALIBRATION_REF become field overrides",
       "legacy_markers": ["data/retention.json", "data/targets/**"]
+    },
+    {
+      "from": 1, "to": 2, "kind": "layout", "layout": "v2.json",
+      "summary": "Adopt layout.json: the companion follows one described tree; run folders keep their paths, worktrees and scratch move to the machine-local root, the retention register gives way to protect flags, and the research review files it had already retired are removed",
+      "data_moves": [],
+      "data_deletes": [
+        "data/retention.json",
+        "data/research/20261004-frontier-evolution-outlook/FACT-REVIEW.json",
+        "data/research/20261004-frontier-evolution-outlook/INDEX-REVIEW.json",
+        "data/research/20261004-frontier-evolution-outlook/PHILOSOPHY-REVIEW.json",
+        "data/research/20261004-frontier-evolution-outlook/PROTOCOL.md",
+        "data/research/20261004-frontier-evolution-outlook/REVIEW.json",
+        "data/research/20261004-roadmap-integration/HANDOFF.json",
+        "data/research/20261004-roadmap-integration/ROUND1-DOCS.json",
+        "data/research/20261004-roadmap-integration/ROUND1-SOURCES.json",
+        "data/research/20261004-roadmap-integration/ROUND2.json"
+      ]
     }
   ]
 }

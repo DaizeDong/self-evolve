@@ -300,8 +300,8 @@ def read_events(root: str, run_id: str) -> dict:
     A loop that ran zero rounds and a loop that ran twenty and accepted nothing produce the same
     repair score, and they mean opposite things. Only the event log separates them.
     """
-    from tools.sie.runtime_data import run_directory
-    ev = run_directory(root, run_id) / "events.jsonl"
+    from tools.sie.runtime_data import part, run_directory
+    ev = run_directory(root, run_id) / part("run-events")
     out = {"events_path": str(ev), "present": ev.is_file(), "kinds": {}, "rounds_seen": 0,
            "accepted": 0, "static_rejected": 0, "rejected": 0, "malformed_records": 0}
     if not out["present"]:
@@ -646,14 +646,14 @@ def _calibration_main(argv, rep) -> int:
 
     only = {x.strip() for x in a.only.split(",") if x.strip()} or None
     defects = load_defects(only)
-    from tools.sie.runtime_data import private_root, make_directory, private_file_path, _new_scratch_directory
+    from tools.sie.runtime_data import scratch_root, make_directory, private_file_path, _new_scratch_directory
     if a.out:
         a.out = str(private_file_path(a.out))
         rep["report_path"] = a.out
     if a.workdir:
         workdir = str(make_directory(a.workdir))
     else:
-        parent = make_directory(private_root() / 'calibration')
+        parent = scratch_root('calibration')
         workdir = str(_new_scratch_directory(parent, 'run-'))
     os.makedirs(workdir, exist_ok=True)
 

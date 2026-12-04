@@ -17,8 +17,8 @@ import statistics
 import math
 from . import business_tree, runtime_data
 
-LINEAGE = "lineage.json"
-RETIRED = "retired.jsonl"
+LINEAGE = runtime_data.part("run-lineage")
+RETIRED = runtime_data.part("run-retired")
 
 # Hard dimensions: objectively verifiable metrics (A-score and frozen anchors).
 # Soft dimensions: subjective judge scores.

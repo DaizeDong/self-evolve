@@ -68,8 +68,9 @@ supports recovery ([DATA.md](DATA.md)).
 
 ### Real Evidence Lives Privately, and Authority Stays Explicit
 
-Run records go only to the PRIVATE companion's `data/` layout, checked by path before every write;
-without a resolved companion, writers fail. Keeping that companion off public remotes is the job of
+Run records go only to the PRIVATE companion's `data/` tree that `layout.json` defines, checked by
+path before every write; without a resolved companion, writers fail. Worktrees and scratch are
+machine-local and losable, because losing them costs time, never evidence. Keeping that companion off public remotes is the job of
 the commit-time privacy hooks, not a runtime proof. Worktrees, prompt filtering and AST checks
 protect specific boundaries and are not operating-system isolation. Rejected alternative: a
 convenience fallback into the tool repository, which would put real evidence in a public tree the

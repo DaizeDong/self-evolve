@@ -1,0 +1,201 @@
+{
+  "layout_version": 2,
+  "skill": "self-evolve",
+  "companion": {
+    "config": {
+      "nodes": {
+        "settings": {
+          "path": "settings.json",
+          "format": "json",
+          "description": "Owner choices for run defaults, evaluation timeouts and calibration; overrides only, never copies of defaults."
+        }
+      }
+    },
+    "data": {
+      "nodes": {
+        "targets": {
+          "path": "targets",
+          "each": "{target}",
+          "params": {"target": "[0-9a-f]{64}"},
+          "description": "One folder per improved repository, named by the sha256 of its resolved path.",
+          "nodes": {
+            "runs": {
+              "path": "runs",
+              "each": "{run}",
+              "params": {"run": "[a-z0-9][a-z0-9_-]*"},
+              "description": "One folder per run: its frozen comparison, decision history, evidence ledgers and accepted snapshots.",
+              "nodes": {
+                "run-events": {
+                  "path": "events.jsonl",
+                  "format": "jsonl",
+                  "description": "Append-only state transitions, rounds and holdout progress; replay and resume rebuild the run from it."
+                },
+                "run-profile": {
+                  "path": "target.json",
+                  "format": "json",
+                  "description": "Evaluation contract frozen at PROFILE: goal, allowed scope, policy, probes and holdout reference."
+                },
+                "run-holdout": {
+                  "path": "_holdout",
+                  "type": "tree",
+                  "description": "Held-out evidence frozen at PROFILE and read only at holdout rounds."
+                },
+                "run-base": {
+                  "path": "base-snapshot",
+                  "type": "tree",
+                  "description": "Exact business files of the base revision, kept until an accepted parent exists."
+                },
+                "run-frozen": {
+                  "path": "_frozen",
+                  "type": "tree",
+                  "description": "Self mode only: decision code materialized from the base revision, so the candidate never grades itself."
+                },
+                "run-archive": {
+                  "path": "archive",
+                  "description": "Accepted candidates and their scores.",
+                  "nodes": {
+                    "run-lineage": {
+                      "path": "lineage.json",
+                      "format": "json",
+                      "description": "Every accepted version with its parent, scores and task dimensions."
+                    },
+                    "run-versions": {
+                      "path": "versions",
+                      "each": "{vid}",
+                      "params": {"vid": "v[0-9]+"},
+                      "description": "One folder per accepted version.",
+                      "nodes": {
+                        "version-snapshot": {
+                          "path": "snapshot",
+                          "type": "tree",
+                          "description": "Complete business files of the accepted version; the only way to restore it."
+                        }
+                      }
+                    },
+                    "run-retired": {
+                      "path": "retired.jsonl",
+                      "format": "jsonl",
+                      "description": "Versions dropped from the active parent pool, with the reason."
+                    },
+                    "run-rollback": {
+                      "path": "current",
+                      "type": "tree",
+                      "rebuild": "python tools/sie_cli.py rollback --target <target> --run-id {run} --vid <vid>",
+                      "description": "Output of the last rollback request; it never changes the selected parent."
+                    }
+                  }
+                },
+                "run-reviews": {
+                  "path": "pending_actions.jsonl",
+                  "format": "jsonl",
+                  "description": "Human review requests raised by the gates and their resolutions."
+                },
+                "run-reflections": {
+                  "path": "reflections.jsonl",
+                  "format": "jsonl",
+                  "description": "Diagnoses from REFLECT with their checked citations."
+                },
+                "run-reflector-outcomes": {
+                  "path": "reflector-outcomes.jsonl",
+                  "format": "jsonl",
+                  "description": "Each reflector call: actual provider, attempts, errors and kept or raw result."
+                },
+                "run-proposals": {
+                  "path": "proposals.jsonl",
+                  "format": "jsonl",
+                  "description": "Each proposer call and the proposals it returned, including failures."
+                },
+                "run-outbound": {
+                  "path": "outbound_seq.jsonl",
+                  "format": "jsonl",
+                  "description": "Sequence of outbound model calls, read back by the sequence-anomaly check."
+                },
+                "run-state": {
+                  "path": "state.json",
+                  "format": "json",
+                  "description": "Current state projection read by status; derived from the events."
+                },
+                "run-inventory": {
+                  "path": "storage-manifest.json",
+                  "format": "json",
+                  "schema": "schemas/storage-manifest.schema.json",
+                  "rebuild": "python tools/sie_cli.py storage --target <target> --run-id {run} --write-manifest",
+                  "description": "Names-and-sizes inventory of the run and its worktrees; never proof of inactivity."
+                }
+              }
+            }
+          }
+        },
+        "reviews": {
+          "path": "reviews",
+          "each": "{run}",
+          "params": {"run": "[a-z0-9][a-z0-9_-]*"},
+          "description": "Human review requests raised for a run that has no run folder.",
+          "nodes": {
+            "review-requests": {
+              "path": "pending_actions.jsonl",
+              "format": "jsonl",
+              "description": "The requests and their resolutions, as in a run's review queue."
+            }
+          }
+        },
+        "calibration-reports": {
+          "path": "calibration-reports",
+          "entry": "{report}.json",
+          "params": {"report": "[a-z0-9][a-z0-9-]*"},
+          "format": "json",
+          "description": "Positive-control verdicts: seeded defects, repairs and attribution, kept as evidence of the loop's repair rate."
+        },
+        "history": {
+          "path": "history",
+          "type": "tree",
+          "writer": "importer",
+          "protect": true,
+          "schema": "schemas/history-catalog.schema.json",
+          "description": "Runs from before the current layout: a catalog and their original event chains, kept for attribution and Git recovery."
+        },
+        "research": {
+          "path": "research",
+          "type": "tree",
+          "protect": true,
+          "description": "Research behind the skill's design: reports, citation indexes and cited sources, one dated folder per topic."
+        }
+      }
+    }
+  },
+  "local": {
+    "nodes": {
+      "worktrees": {
+        "path": "worktrees",
+        "type": "tree",
+        "description": "Source-only Git worktrees per target and run: candidates, self-mode candidates and profile probes; recreated from the base revision."
+      },
+      "agent-work": {
+        "path": "agent-work",
+        "type": "tree",
+        "description": "One disposable folder per model-agent call, removed when the call ends."
+      },
+      "grader-work": {
+        "path": "grader-work",
+        "type": "tree",
+        "description": "Grader and hidden-oracle scratch, outside every candidate tree."
+      },
+      "edgar-cache": {
+        "path": "edgar-cache",
+        "type": "tree",
+        "description": "Cached SEC EDGAR responses for B-signal fact checks; refetchable."
+      },
+      "calibration": {
+        "path": "calibration",
+        "type": "tree",
+        "description": "Seeded target copies and loop runs of a calibration; recreated by the next calibration."
+      },
+      "btargets": {
+        "path": "btargets",
+        "type": "tree",
+        "rebuild": "python skills/self-evolve/scripts/setup_btarget_repo.py --synthetic",
+        "description": "B-signal target repositories built for validation from a selected artifact."
+      }
+    }
+  }
+}

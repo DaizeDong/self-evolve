@@ -1,9 +1,9 @@
 from __future__ import annotations
 import json, os
 from dataclasses import dataclass, asdict, fields
-from tools.sie.runtime_data import write_json
+from tools.sie.runtime_data import part, write_json
 
-STATE_FILE = "state.json"
+STATE_FILE = part("run-state")
 
 
 @dataclass

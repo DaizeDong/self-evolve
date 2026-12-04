@@ -9,7 +9,7 @@
       "watch": [
         "tools/sie/runtime_data.py",
         "tools/sie/storage.py",
-        "tools/storage_retention.py",
+        "layout.json",
         "schemas/"
       ]
     },

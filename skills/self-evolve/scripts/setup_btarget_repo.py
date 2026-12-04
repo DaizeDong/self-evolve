@@ -2,7 +2,7 @@
 """Prepare an explicit B-target artifact in a separate PRIVATE Git repository.
 
 Choose --artifact PATH inside the configured PRIVATE companion, or --synthetic.
-The destination must be beneath that companion's data root. --private-remote
+The destination must be beneath the local `btargets` tree. --private-remote
 must identify the destination's own PRIVATE repository; it is never inferred
 from the companion. Runtime writes run no visibility check; the destination's
 own commit-time hooks guard its remote.
@@ -49,14 +49,14 @@ def _safe_local_path(value):
 
 def _resolve_dest(explicit: str | None) -> str:
     """Validate containment before creating or replacing a destination."""
-    from tools.sie.runtime_data import private_root, runtime_directory
-    root = private_root()
-    requested = Path(explicit).expanduser() if explicit is not None else root / "btarget_run/btarget_repo"
+    from tools.sie.runtime_data import make_directory, runtime_directory, _node
+    root = make_directory(_node("btargets"))
+    requested = Path(explicit).expanduser() if explicit is not None else root / "btarget_repo"
     if not requested.is_absolute():
         raise ValueError("--dest must be absolute")
     dest = _safe_local_path(requested).resolve()
     if dest == root or not dest.is_relative_to(root):
-        raise ValueError("B-target must stay beneath the configured PRIVATE data root")
+        raise ValueError("B-target must stay beneath the local btargets tree")
     # The target becomes a distinct repository, so validate its enclosing
     # companion here and check the target's own worktree after Git setup.
     runtime_directory(dest.parent)
@@ -89,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--artifact", help="absolute JSON artifact path in the PRIVATE companion")
     source.add_argument("--synthetic", action="store_true", help="use generated example.com anchors")
-    parser.add_argument("--dest", help="absolute destination beneath the PRIVATE data root")
+    parser.add_argument("--dest", help="absolute destination beneath the local btargets tree")
     parser.add_argument("--private-remote", required=True,
                         help="destination's own PRIVATE GitHub remote")
     parser.add_argument("--force", action="store_true", help="replace the validated destination")
