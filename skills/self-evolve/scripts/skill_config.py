@@ -369,6 +369,10 @@ class Skill:
             from fleet_guards.runtime import companion_resolver
         except ImportError as exc:
             raise ConfigError("the fleet_guards package is not importable; install it, then rerun") from exc
+        prefix = self.name.upper().replace("-", "_")
+        if self.layout and not explicit and os.environ.get(prefix + "_DATA_DIR"):
+            raise ConfigError("%s_DATA_DIR is retired for skills with layout.json; rename it to %s_CONFIG and "
+                              "point it at the companion root" % (prefix, prefix))
         try:
             found = companion_resolver(source_root=str(self.repo)).resolve_config_root(self.name, explicit=explicit)
         except (RuntimeError, ValueError, OSError) as exc:

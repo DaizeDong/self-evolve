@@ -7,7 +7,7 @@ To upgrade a companion after a release, run `python skills/self-evolve/scripts/c
 ## First Setup
 
 <!-- generated:config-setup -->
-Discovery: `--config-dir`, then `SELF_EVOLVE_CONFIG`, then `SELF_EVOLVE_DATA_DIR` when it ends in `data`, then a proven sibling `self-evolve-config`.
+Discovery: `--config-dir`, then `SELF_EVOLVE_CONFIG`, then a proven sibling `self-evolve-config`; `SELF_EVOLVE_DATA_DIR` is retired and refused.
 
 ```bash
 python skills/self-evolve/scripts/config_cli.py init --config-dir <private-clone>
