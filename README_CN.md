@@ -8,7 +8,7 @@
 
 <!-- generated:badges -->
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
-[![Version: v1.3.1](https://img.shields.io/badge/Version-v1.3.1-blue)](CHANGELOG.md)
+[![Version: v1.3.2](https://img.shields.io/badge/Version-v1.3.2-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
 [![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)

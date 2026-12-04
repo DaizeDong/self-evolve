@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.3.2] - 2026-12-04
+
+### Fixed
+
+- Refreshed the vendored config loader and CLI from skill-smith v4.2.1: `config_cli.py migrate` accepts a `*` pattern in the last segment of a `data_moves` source, and the loader marks nodes under a pinned data node so a pinned config document passes the config check.
+
 ## [1.3.1] - 2026-12-04
 
 ### Fixed
