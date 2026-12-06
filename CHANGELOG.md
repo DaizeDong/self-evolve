@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.4.0] - 2026-12-06
+
+- Install self-evolve from its repository marketplace in Claude Code.
+- Find the skill with English or Chinese requests to evaluate changes before accepting them.
+- Compare three skill improvement workflows in either README and reproduce the synthetic profiling result.
+
 ## [1.3.2] - 2026-12-04
 
 ### Fixed
