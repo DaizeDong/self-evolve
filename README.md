@@ -4,8 +4,7 @@
 **English** | [简体中文](README_CN.md)
 <!-- /generated:languages -->
 
-Improve an existing skill or repository through isolated proposals, reproducible evaluation and
-evidence-based acceptance.
+A Claude Code skill for maintainers who want to improve an existing skill or Git repository and evaluate changes before accepting them.
 
 <!-- generated:badges -->
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
@@ -15,30 +14,42 @@ evidence-based acceptance.
 [![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
 <!-- /generated:badges -->
 
-## What It Is
-
-self-evolve is a Claude Code skill and a deterministic harness. It freezes an evaluation contract,
-patches a candidate in a Git worktree, measures parent and candidate the same way, and lets code
-accept, reject or queue review. Models propose; they never grade their own change. Evidence is
-executed tests (A), independently verified facts (B) or supplied measurements (C).
+Use self-evolve when your repository has pytest tests or produces facts you can verify independently. It fixes the evaluation criteria before applying a patch in a separate Git worktree. The evaluator compares the two versions item by item, records its decision and saves accepted snapshots for you to inspect and merge.
 
 <p align="center">
   <a href="docs/diagrams/workflow-en.png"><img src="docs/diagrams/workflow-en.png" width="760" alt="Freeze the contract, select and diagnose a parent, patch in isolation, compare paired evidence, then archive, reject, queue review or continue within round limits."></a>
 </p>
 
-It is not a test generator, a merge or publish bot, or an operating-system sandbox. ACCEPT archives
-a candidate; merging it is a separate, authorized action. The workflow and its invariants are in
-[SKILL.md](skills/self-evolve/SKILL.md).
+See the full [evaluation workflow](skills/self-evolve/SKILL.md).
+
+## Alternatives
+
+<!-- generated:comparison -->
+| Project | What Changes | How Revisions Are Evaluated |
+|---|---|---|
+| **[self-evolve](skills/self-evolve/reference/evaluation.md)** | Patches a skill or repository in a separate Git worktree | Pairs results by test or fact. A previously passing test that fails causes rejection. Unchanged test results go to human review. |
+| [skill-self-improver](https://github.com/andreahaku/skill-self-improver#what-happens) | Edits one instruction at a time in the target SKILL.md | Scores outputs against yes/no assertions and keeps edits that raise the pass rate. |
+| [skill-creator (Anthropic)](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md#running-and-evaluating-test-cases) | Revises a skill using sample prompts and user feedback | Runs the old and revised skill on the same prompts. Users review the outputs alongside assertion pass rates, runtime and token counts. |
+| [SkillMaxxing](https://github.com/Bennyoooo/skillmaxxing#how-it-works) | Creates or updates skills from completed Claude Code sessions | A background agent reviews the session. New and updated skills are marked untrusted until the user approves them. |
+
+Project documentation checked on 2026-12-06.
+
+- The synthetic profiler classified 24 fact records as tier B, with 17 visible and 7 held out. This run measured the split only. Reproduce with `python skills/self-evolve/scripts/validate_btarget.py --synthetic`. (2026-12-06, [evidence](skills/self-evolve/scripts/validate_btarget.py))
+<!-- /generated:comparison -->
 
 ## Install
 
 <!-- generated:install -->
 ```text
-/plugin install github:DaizeDong/self-evolve
+/plugin install self-evolve --marketplace DaizeDong/self-evolve
+```
+
+```bash
+npx skills add DaizeDong/self-evolve
 ```
 <!-- /generated:install -->
 
-For a source checkout, with the local fleet-guards checkout named by `git config fleet.guards`:
+The Claude Code command requires version 2.1.275 or later. Running evaluations requires Git, Python, fleet-guards and a private companion repository. Model proposals also require a configured llmcall installation. The skills CLI installs the skill instructions. To run the evaluator, use the full plugin or a source checkout. For the source install below, `git config --get fleet.guards` must return the path to your fleet-guards checkout.
 
 ```bash
 git clone https://github.com/DaizeDong/self-evolve.git
@@ -55,6 +66,7 @@ and CLI: [runtime.md](skills/self-evolve/reference/runtime.md).
 
 ## Limits
 
+- The worktree isolates Git changes. Running target code still uses the permissions of your account.
 - A requests human review when no paired test result changes, so changes to an already green
   suite are not measured.
 - B needs independent verification; the only built-in fact source is SEC EDGAR, and synthetic
@@ -82,28 +94,3 @@ Built with [skill-smith](https://github.com/DaizeDong/skill-smith) (MIT); self-e
 ## License
 
 MIT, see [LICENSE](LICENSE). Releases are in [CHANGELOG.md](CHANGELOG.md).
-
-<!-- generated:badges -->
-[![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
-[![Version: v1.2.2](https://img.shields.io/badge/Version-v1.2.2-blue)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
-[![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
-<!-- /generated:badges -->
-
-<!-- generated:install -->
-```text
-/plugin install github:DaizeDong/self-evolve
-```
-<!-- /generated:install -->
-
-<!-- generated:docs -->
-- [CONFIG.md](CONFIG.md)
-- [DATA.md](DATA.md)
-- [PHILOSOPHY.md](PHILOSOPHY.md)
-- [ROADMAP.md](ROADMAP.md)
-<!-- /generated:docs -->
-
-<!-- generated:languages -->
-**English** | [简体中文](README_CN.md)
-<!-- /generated:languages -->

@@ -1,0 +1,24 @@
+{
+  "name": "self-evolve",
+  "owner": {
+    "name": "DaizeDong"
+  },
+  "metadata": {
+    "description": "Improves an existing skill or Git repository by evaluating changes before acceptance. Use for “improve this skill and check for regressions” or “改进这个技能，先评测再接受改动”。"
+  },
+  "plugins": [
+    {
+      "name": "self-evolve",
+      "source": "./",
+      "description": "Improves an existing skill or Git repository by evaluating changes before acceptance. Use for “improve this skill and check for regressions” or “改进这个技能，先评测再接受改动”。",
+      "tags": [
+        "skill-improvement",
+        "skill-evaluation",
+        "regression-testing",
+        "git-worktree",
+        "self-improving-agents",
+        "evals"
+      ]
+    }
+  ]
+}

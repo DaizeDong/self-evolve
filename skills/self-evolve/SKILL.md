@@ -1,6 +1,6 @@
 ---
 name: self-evolve
-description: "Improve an existing skill or repository through isolated proposals, reproducible evaluation and evidence-based acceptance. Use for self-evolve or skill improvement."
+description: Improves an existing skill or Git repository by evaluating changes before acceptance. Use for “improve this skill and check for regressions” or “改进这个技能，先评测再接受改动”。
 ---
 
 # self-evolve

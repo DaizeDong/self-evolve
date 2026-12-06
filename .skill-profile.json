@@ -18,6 +18,9 @@
       "watch": [
         "tools/sie/statemachine.py"
       ]
+    },
+    "alternatives.json": {
+      "why": "Maintainers choosing a skill improvement workflow need to compare what gets changed and how revisions are evaluated. Recheck the linked pages when these capabilities change, then render both READMEs."
     }
   },
   "pending": {},

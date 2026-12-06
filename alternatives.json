@@ -1,0 +1,88 @@
+{
+  "checked": "2026-12-06",
+  "criteria": [
+    {
+      "id": "change",
+      "label": {
+        "en": "What Changes",
+        "zh-CN": "改什么"
+      }
+    },
+    {
+      "id": "review",
+      "label": {
+        "en": "How Revisions Are Evaluated",
+        "zh-CN": "怎样评测改动"
+      }
+    }
+  ],
+  "projects": [
+    {
+      "name": "self-evolve",
+      "url": "skills/self-evolve/reference/evaluation.md",
+      "self": true,
+      "values": {
+        "change": {
+          "en": "Patches a skill or repository in a separate Git worktree",
+          "zh-CN": "在单独的 Git 工作树里修改技能或仓库"
+        },
+        "review": {
+          "en": "Pairs results by test or fact. A previously passing test that fails causes rejection. Unchanged test results go to human review.",
+          "zh-CN": "按测试或事实逐项比较。原来通过的测试一旦失败，就拒绝改动；测试结果全部不变，则交给人审。"
+        }
+      }
+    },
+    {
+      "name": "skill-self-improver",
+      "url": "https://github.com/andreahaku/skill-self-improver#what-happens",
+      "values": {
+        "change": {
+          "en": "Edits one instruction at a time in the target SKILL.md",
+          "zh-CN": "每次修改目标 SKILL.md 中的一条指令"
+        },
+        "review": {
+          "en": "Scores outputs against yes/no assertions and keeps edits that raise the pass rate.",
+          "zh-CN": "用逐项的是非判断给输出评分，保留能提高通过率的改动。"
+        }
+      }
+    },
+    {
+      "name": "skill-creator (Anthropic)",
+      "url": "https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md#running-and-evaluating-test-cases",
+      "values": {
+        "change": {
+          "en": "Revises a skill using sample prompts and user feedback",
+          "zh-CN": "根据示例提示和用户反馈修改技能"
+        },
+        "review": {
+          "en": "Runs the old and revised skill on the same prompts. Users review the outputs alongside assertion pass rates, runtime and token counts.",
+          "zh-CN": "用相同的提示运行新旧版本，用户对照输出、断言通过率、耗时和 token 用量给出反馈。"
+        }
+      }
+    },
+    {
+      "name": "SkillMaxxing",
+      "url": "https://github.com/Bennyoooo/skillmaxxing#how-it-works",
+      "values": {
+        "change": {
+          "en": "Creates or updates skills from completed Claude Code sessions",
+          "zh-CN": "根据已完成的 Claude Code 会话创建或更新技能"
+        },
+        "review": {
+          "en": "A background agent reviews the session. New and updated skills are marked untrusted until the user approves them.",
+          "zh-CN": "后台 agent 回顾会话。新建或修改的技能先标为未信任，由用户确认。"
+        }
+      }
+    }
+  ],
+  "measured": [
+    {
+      "date": "2026-12-06",
+      "result": {
+        "en": "The synthetic profiler classified 24 fact records as tier B, with 17 visible and 7 held out. This run measured the split only. Reproduce with `python skills/self-evolve/scripts/validate_btarget.py --synthetic`.",
+        "zh-CN": "对合成样本运行 `python skills/self-evolve/scripts/validate_btarget.py --synthetic`，评测程序判为 B 类。24 条记录中，17 条可见，7 条留作评测。这次运行只检查了分组。"
+      },
+      "evidence": "skills/self-evolve/scripts/validate_btarget.py"
+    }
+  ]
+}
