@@ -28,9 +28,9 @@
 | 项目 | 改什么 | 怎样评测改动 |
 |---|---|---|
 | **[self-evolve](skills/self-evolve/reference/evaluation.md)** | 在单独的 Git 工作树里修改技能或仓库 | 按测试或事实逐项比较。原来通过的测试一旦失败，就拒绝改动；测试结果全部不变，则交给人审。 |
-| [skill-self-improver](https://github.com/andreahaku/skill-self-improver#what-happens) | 每次修改目标 SKILL.md 中的一条指令 | 用逐项的是非判断给输出评分，保留能提高通过率的改动。 |
+| [skill-self-improver](https://github.com/andreahaku/skill-self-improver#what-happens) | 每次只改目标 SKILL.md 中的一处 | 用逐项的是非判断给输出评分，保留能提高通过率的改动。 |
 | [skill-creator (Anthropic)](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md#running-and-evaluating-test-cases) | 根据示例提示和用户反馈修改技能 | 用相同的提示运行新旧版本，用户对照输出、断言通过率、耗时和 token 用量给出反馈。 |
-| [SkillMaxxing](https://github.com/Bennyoooo/skillmaxxing#how-it-works) | 根据已完成的 Claude Code 会话创建或更新技能 | 后台 agent 回顾会话。新建或修改的技能先标为未信任，由用户确认。 |
+| [SkillMaxxing](https://github.com/Bennyoooo/skillmaxxing#how-it-works) | 根据已完成的 Claude Code 会话创建或更新技能 | 从会话生成的技能要经用户确认。优化命令只采纳得分提高且没有指标退步的版本。 |
 
 资料核对日期为 2026-12-06，项目链接指向各自的说明。
 

@@ -28,9 +28,9 @@ See the full [evaluation workflow](skills/self-evolve/SKILL.md).
 | Project | What Changes | How Revisions Are Evaluated |
 |---|---|---|
 | **[self-evolve](skills/self-evolve/reference/evaluation.md)** | Patches a skill or repository in a separate Git worktree | Pairs results by test or fact. A previously passing test that fails causes rejection. Unchanged test results go to human review. |
-| [skill-self-improver](https://github.com/andreahaku/skill-self-improver#what-happens) | Edits one instruction at a time in the target SKILL.md | Scores outputs against yes/no assertions and keeps edits that raise the pass rate. |
+| [skill-self-improver](https://github.com/andreahaku/skill-self-improver#what-happens) | Makes one change at a time to the target SKILL.md | Scores outputs against yes/no assertions and keeps edits that raise the pass rate. |
 | [skill-creator (Anthropic)](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md#running-and-evaluating-test-cases) | Revises a skill using sample prompts and user feedback | Runs the old and revised skill on the same prompts. Users review the outputs alongside assertion pass rates, runtime and token counts. |
-| [SkillMaxxing](https://github.com/Bennyoooo/skillmaxxing#how-it-works) | Creates or updates skills from completed Claude Code sessions | A background agent reviews the session. New and updated skills are marked untrusted until the user approves them. |
+| [SkillMaxxing](https://github.com/Bennyoooo/skillmaxxing#how-it-works) | Creates or updates skills from completed Claude Code sessions | Session-derived skills await user approval. The optimize command promotes a candidate only when its score improves without a regression. |
 
 Project documentation checked on 2026-12-06.
 

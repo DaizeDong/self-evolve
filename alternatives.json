@@ -37,8 +37,8 @@
       "url": "https://github.com/andreahaku/skill-self-improver#what-happens",
       "values": {
         "change": {
-          "en": "Edits one instruction at a time in the target SKILL.md",
-          "zh-CN": "每次修改目标 SKILL.md 中的一条指令"
+          "en": "Makes one change at a time to the target SKILL.md",
+          "zh-CN": "每次只改目标 SKILL.md 中的一处"
         },
         "review": {
           "en": "Scores outputs against yes/no assertions and keeps edits that raise the pass rate.",
@@ -69,8 +69,8 @@
           "zh-CN": "根据已完成的 Claude Code 会话创建或更新技能"
         },
         "review": {
-          "en": "A background agent reviews the session. New and updated skills are marked untrusted until the user approves them.",
-          "zh-CN": "后台 agent 回顾会话。新建或修改的技能先标为未信任，由用户确认。"
+          "en": "Session-derived skills await user approval. The optimize command promotes a candidate only when its score improves without a regression.",
+          "zh-CN": "从会话生成的技能要经用户确认。优化命令只采纳得分提高且没有指标退步的版本。"
         }
       }
     }
