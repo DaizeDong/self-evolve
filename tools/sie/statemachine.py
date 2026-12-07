@@ -433,16 +433,19 @@ def _round_record(rnd, summary, passed, props=None, dec=None, phase=None):
     return rec
 
 
-_FAILED_TASKS_LIMIT = 20
+_FAILED_TASKS_LIMIT = 40
 
 
 def _failed_tasks(parent_dims, candidate_dims):
-    """Name the visible A tasks the candidate broke, each with its short grader message.
+    """Name the visible A tasks that failed in the candidate, each with its short grader message.
 
     "N task(s) regressed" was all the next round heard, so the proposer repeated one regression
-    for five rounds without learning which case it dropped. Only A-tier pytest tasks are named:
-    they run inside the candidate worktree the proposer already reads, so naming them reveals
-    nothing hidden. Holdout material never enters these dimensions.
+    for five rounds without learning which case it dropped, and an insufficient-evidence rejection
+    never said which tasks were still failing. Each entry says whether the task `regressed` (the
+    parent passed it), `failed` (it turned the grader red) or is still `failing`; regressions come
+    first so the cap never drops them. Only A-tier pytest tasks are named: they run inside the
+    candidate worktree the proposer already reads, so naming them reveals nothing hidden. Holdout
+    material never enters these dimensions.
     """
     current = {d.get("name"): d for d in candidate_dims or [] if isinstance(d, dict)}
     out, seen = [], set()
@@ -452,13 +455,18 @@ def _failed_tasks(parent_dims, candidate_dims):
             continue
         cand = current.get(name)
         if cand is None or float(cand.get("score", 0.0)) < 1.0:
-            out.append({"task": name, "message": (cand or {}).get(
+            out.append({"task": name, "change": "regressed", "message": (cand or {}).get(
                 "message", (cand or {}).get("status", "missing from the candidate run"))})
             seen.add(name)
-    for name, cand in current.items():
-        # FAILED/ERROR tasks make the grader red even when the parent never passed them.
-        if name not in seen and cand.get("status") in ("FAILED", "ERROR"):
-            out.append({"task": name, "message": cand.get("message", cand["status"])})
+    rest = [(name, cand) for name, cand in current.items()
+            if name and name != "pytest" and name not in seen
+            and float(cand.get("score", 0.0)) < 1.0]
+    # FAILED/ERROR tasks make the grader red even when the parent never passed them.
+    rest.sort(key=lambda item: item[1].get("status") not in ("FAILED", "ERROR"))
+    for name, cand in rest:
+        red = cand.get("status") in ("FAILED", "ERROR")
+        out.append({"task": name, "change": "failed" if red else "failing",
+                    "message": cand.get("message", cand.get("status", "failed"))})
     return out[:_FAILED_TASKS_LIMIT]
 
 

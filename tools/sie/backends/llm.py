@@ -156,11 +156,15 @@ def _extract_findings(reflections: list[dict]) -> list[str]:
         tasks = r.get("failed_tasks")
         if isinstance(tasks, list) and tasks:
             # Named first so the 10-finding cap never drops which visible tasks the last
-            # candidate broke; keep those tasks passing while fixing anything else.
-            out.append("The last candidate was rejected because these visible tasks failed "
-                       "(fix the cause, keep them passing): " + "; ".join(
-                           "%s (%s)" % (t.get("task"), t.get("message"))
-                           for t in tasks if isinstance(t, dict)))
+            # candidate broke or still failed.
+            for change, lead in (("regressed", "The last candidate broke these visible tasks "
+                                  "that its parent passed; keep them passing: "),
+                                 ("failed", "These visible tasks failed and turned the grader red: "),
+                                 ("failing", "These visible tasks still fail in the last candidate: ")):
+                named = ["%s (%s)" % (t.get("task"), t.get("message")) for t in tasks
+                         if isinstance(t, dict) and t.get("change", "regressed") == change]
+                if named:
+                    out.append(lead + "; ".join(named))
         if isinstance(r.get("merged_findings"), list):
             out.extend(str(x) for x in r["merged_findings"])
         for k in ("target_failure", "static_review", "fixes", "finding"):
