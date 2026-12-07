@@ -33,7 +33,7 @@ Grader records include:
 | `task_passed` | Overall grader verdict, interpreted with process and per-task evidence |
 | `grader_exit_code` | Test exit code; infrastructure errors, no collected tests, and timeouts are not passing observations |
 | `dimensions` | Named records carrying tier, score, and weight |
-| `task_dimensions` | Per-task observations also retained by `grade_pytest` for frozen evaluation |
+| `task_dimensions` | Per-task observations also retained by `grade_pytest` for frozen evaluation; each keeps its pytest `status`, and a failing one keeps pytest's short `message` |
 | `anchors` | Factual records, empty on an ordinary A path |
 | `verifiable_coverage` | Grader coverage field, not proof that all user behavior was tested |
 

@@ -84,7 +84,11 @@ Use the returned verdict and evidence, not process success alone, to report resu
 
 The builtin proposer converts supplied `file_rel` and `fix_content` into
 proposals; it does not discover new repairs. Serial reflection preserves prior
-records or inventories source files when history is empty.
+records or inventories source files when history is empty. When an A candidate is
+not accepted, its history record carries `failed_tasks`: the visible pytest tasks it
+broke or failed, each with pytest's short message, and the next proposer receives
+them by name ahead of the reflectors' findings. These tasks run in the candidate
+worktree the proposer already reads; holdout material is never named.
 
 The `llm` proposer requests code changes; `llm-artifact` requests a structured
 JSON artifact. The former can fall back to supplied builtin fixes while retaining

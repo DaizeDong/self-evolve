@@ -180,7 +180,7 @@ def _grader_env(sandbox_root: str) -> tuple[dict, str, str]:
 
 
 def _parse_task_results(stdout: str) -> list[dict]:
-    """Parse `pytest -v --tb=no` output to get per-test pass/fail scores.
+    """Parse `pytest -v --tb=no -rfE` output to get per-test pass/fail scores.
 
     Handles:
       PASSED  → score 1.0 (test assertion passed)
@@ -189,25 +189,48 @@ def _parse_task_results(stdout: str) -> list[dict]:
       XFAIL   → score 0.0 (expected-fail, test is not yet passing)
       XPASS   → score 1.0 (unexpected-pass: fix made a xfail test pass!)
 
-    Returns list of {"name": str, "tier": "A", "score": float, "weight": float}.
+    A failing task also keeps a short `message`: the XFAIL reason pytest prints inline, or the
+    first line `-rfE` prints for a FAILED or ERROR test. The proposer is told which visible tasks
+    its last candidate broke and why; a bare count let it repeat the same regression every round.
+
+    Returns list of {"name", "tier": "A", "score", "weight", "status"[, "message"]}.
     Returns [] if no parseable per-test lines found.
     """
     import re
     dims = []
+    by_name = {}
     # Match lines like: "path/test.py::test_name PASSED [ 33%]"
     # Also: "test.py::test_name XFAIL (reason) [60%]"
     pattern = re.compile(
-        r"^(.+?)\s+(PASSED|FAILED|ERROR|XFAIL|XPASS)\b"
+        r"^(.+?)\s+(PASSED|FAILED|ERROR|XFAIL|XPASS)\b(?:\s+\((.*)\))?"
     )
+    summary = re.compile(r"^(FAILED|ERROR)\s+(.+?)(?:\s+-\s+(.*))?$")
+    in_summary = False
     for line in stdout.splitlines():
-        m = pattern.match(line.strip())
+        line = line.strip()
+        if "short test summary info" in line:
+            in_summary = True
+            continue
+        if in_summary:
+            m = summary.match(line)
+            if m and m.group(2) in by_name and m.group(3):
+                by_name[m.group(2)]["message"] = m.group(3)[:_MESSAGE_CHARS]
+            continue
+        m = pattern.match(line)
         if m:
             name = m.group(1).strip()
             status = m.group(2)
             # XPASS = unexpected pass (fix worked!) = 1.0; XFAIL = still failing = 0.0
             score = 1.0 if status in ("PASSED", "XPASS") else 0.0
-            dims.append({"name": name, "tier": "A", "score": score, "weight": 1.0})
+            dim = {"name": name, "tier": "A", "score": score, "weight": 1.0, "status": status}
+            if status == "XFAIL" and m.group(3):
+                dim["message"] = m.group(3).strip()[:_MESSAGE_CHARS]
+            dims.append(dim)
+            by_name[name] = dim
     return dims
+
+
+_MESSAGE_CHARS = 300
 
 
 def grader_timeout() -> float:
@@ -243,7 +266,7 @@ def grade_pytest(sandbox_root: str) -> dict:
         grader_env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
 
         proc = subprocess.run(
-            [sys.executable, "-m", "pytest", "-v", "--tb=no", "--no-header"],
+            [sys.executable, "-m", "pytest", "-v", "--tb=no", "-rfE", "--no-header"],
             cwd=native_cwd(sandbox_root),
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",

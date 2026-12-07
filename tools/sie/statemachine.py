@@ -433,6 +433,35 @@ def _round_record(rnd, summary, passed, props=None, dec=None, phase=None):
     return rec
 
 
+_FAILED_TASKS_LIMIT = 20
+
+
+def _failed_tasks(parent_dims, candidate_dims):
+    """Name the visible A tasks the candidate broke, each with its short grader message.
+
+    "N task(s) regressed" was all the next round heard, so the proposer repeated one regression
+    for five rounds without learning which case it dropped. Only A-tier pytest tasks are named:
+    they run inside the candidate worktree the proposer already reads, so naming them reveals
+    nothing hidden. Holdout material never enters these dimensions.
+    """
+    current = {d.get("name"): d for d in candidate_dims or [] if isinstance(d, dict)}
+    out, seen = [], set()
+    for parent in parent_dims or []:
+        name = parent.get("name") if isinstance(parent, dict) else None
+        if not name or name == "pytest" or float(parent.get("score", 0.0)) < 1.0:
+            continue
+        cand = current.get(name)
+        if cand is None or float(cand.get("score", 0.0)) < 1.0:
+            out.append({"task": name, "message": (cand or {}).get(
+                "message", (cand or {}).get("status", "missing from the candidate run"))})
+            seen.add(name)
+    for name, cand in current.items():
+        # FAILED/ERROR tasks make the grader red even when the parent never passed them.
+        if name not in seen and cand.get("status") in ("FAILED", "ERROR"):
+            out.append({"task": name, "message": cand.get("message", cand["status"])})
+    return out[:_FAILED_TASKS_LIMIT]
+
+
 def _step(run_dir: str, ev: dict) -> RunState:
     """Append ev to events.jsonl, then replay to get new RunState, then save_state.
 
@@ -879,6 +908,9 @@ def run_loop(
             if not agg.get("merged_findings"):
                 # 首轮/无历史 → 退回串行静态审查, 给 proposer 一点上下文
                 refs = reflect(sandbox_root, history, n=1)
+            elif history and history[-1].get("failed_tasks"):
+                # The proposer reads findings, not history: hand it the named tasks verbatim too.
+                refs[0]["failed_tasks"] = history[-1]["failed_tasks"]
         else:
             refs = reflect(sandbox_root, history, n=1)
         # M1a scaffold: merge _injected_fix into first reflection for ACCEPT path testing.
@@ -1446,6 +1478,11 @@ def run_loop(
             if _grade_error is not None:
                 dec = {"decision": "REJECT", "evalue": 0.0, "force_review": False,
                        "reason": "unusable candidate grade: " + _grade_error}
+            _cand_result = _grade if supervisor is not None else ev_result.get("result")
+            _cand_dims = (_cand_result.get("task_dimensions") or _cand_result.get("dimensions")
+                          if isinstance(_cand_result, dict) else None)
+            _named = _failed_tasks(baseline["dimensions"], _cand_dims)
+            _failed = {"failed_tasks": _named} if _named else {}
             nxt = apply_acceptor_outcome(st, dec, params)
 
             if nxt == "ARCHIVE":
@@ -1481,6 +1518,7 @@ def run_loop(
                     "round": rnd,
                     "summary": dec["reason"],
                     "passed": False,
+                    **_failed,
                 })
                 cc = circuit_check(st, params)
                 if cc in ("no_progress_circuit", "static_reject_circuit",
@@ -1507,6 +1545,7 @@ def run_loop(
                     "round": rnd,
                     "summary": dec["reason"],
                     "passed": False,
+                    **_failed,
                 })
                 # Check forced_review circuit after entering 9.5
                 cc = circuit_check(st, params)
@@ -1533,6 +1572,7 @@ def run_loop(
                     "round": rnd,
                     "summary": dec["reason"],
                     "passed": False,
+                    **_failed,
                 })
                 cc = circuit_check(st, params)
                 if cc in ("no_progress_circuit", "static_reject_circuit",
