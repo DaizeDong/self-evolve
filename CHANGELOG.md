@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.5.0] - 2026-12-07
+
+### Changed
+
+- After an A candidate is not accepted, the round's history record carries `failed_tasks`: the visible pytest tasks it broke or failed, each with pytest's short message (the XFAIL reason or the `-rfE` summary line). The next proposer receives them by name ahead of the reflectors' findings instead of only "N task(s) regressed". Holdout material is never named.
+
 ## [1.4.0] - 2026-12-06
 
 - Install self-evolve from its repository marketplace in Claude Code.
