@@ -5,7 +5,7 @@ type: software
 authors:
   - alias: DaizeDong
 abstract: "Improve an existing skill or repository through isolated proposals, reproducible evaluation and evidence-based acceptance."
-version: "1.5.1"
+version: "1.5.2"
 date-released: "2026-12-07"
 license: MIT
 repository-code: "https://github.com/DaizeDong/self-evolve"

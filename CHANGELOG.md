@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.5.2] - 2026-12-07
+
+### Fixed
+
+- The A grader runs pytest with `-rfEx` and reads each failing task's message from the short summary, so an XFAIL reason survives when a long test id pushes it off the verbose line; `failed_tasks` previously showed only "XFAIL" for such tasks.
+
 ## [1.5.1] - 2026-12-07
 
 ### Changed

@@ -1,6 +1,6 @@
 {
   "name": "self-evolve",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Improves an existing skill or Git repository by evaluating changes before acceptance. Use for “improve this skill and check for regressions” or “改进这个技能，先评测再接受改动”。",
   "author": {
     "name": "DaizeDong"
