@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.5.1] - 2026-12-07
+
+### Changed
+
+- `failed_tasks` also names visible tasks that are still failing in a rejected A candidate, not only the ones it broke, so an insufficient-evidence rejection says which tasks the next proposal should aim at. Each entry says whether the task regressed, failed or is still failing; regressions come first and the list holds at most 40.
+
 ## [1.5.0] - 2026-12-07
 
 ### Changed
