@@ -180,7 +180,7 @@ def _grader_env(sandbox_root: str) -> tuple[dict, str, str]:
 
 
 def _parse_task_results(stdout: str) -> list[dict]:
-    """Parse `pytest -v --tb=no -rfE` output to get per-test pass/fail scores.
+    """Parse `pytest -v --tb=no -rfEx` output to get per-test pass/fail scores.
 
     Handles:
       PASSED  → score 1.0 (test assertion passed)
@@ -189,8 +189,8 @@ def _parse_task_results(stdout: str) -> list[dict]:
       XFAIL   → score 0.0 (expected-fail, test is not yet passing)
       XPASS   → score 1.0 (unexpected-pass: fix made a xfail test pass!)
 
-    A failing task also keeps a short `message`: the XFAIL reason pytest prints inline, or the
-    first line `-rfE` prints for a FAILED or ERROR test. The proposer is told which visible tasks
+    A failing task also keeps a short `message`: the first line `-rfEx` prints for a FAILED, ERROR
+    or XFAIL test (the inline XFAIL reason is dropped when a long test id fills the line). The proposer is told which visible tasks
     its last candidate broke and why; a bare count let it repeat the same regression every round.
 
     Returns list of {"name", "tier": "A", "score", "weight", "status"[, "message"]}.
@@ -204,7 +204,7 @@ def _parse_task_results(stdout: str) -> list[dict]:
     pattern = re.compile(
         r"^(.+?)\s+(PASSED|FAILED|ERROR|XFAIL|XPASS)\b(?:\s+\((.*)\))?"
     )
-    summary = re.compile(r"^(FAILED|ERROR)\s+(.+?)(?:\s+-\s+(.*))?$")
+    summary = re.compile(r"^(FAILED|ERROR|XFAIL)\s+(.+?)(?:\s+-\s+(.*))?$")
     in_summary = False
     for line in stdout.splitlines():
         line = line.strip()
@@ -266,7 +266,7 @@ def grade_pytest(sandbox_root: str) -> dict:
         grader_env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
 
         proc = subprocess.run(
-            [sys.executable, "-m", "pytest", "-v", "--tb=no", "-rfE", "--no-header"],
+            [sys.executable, "-m", "pytest", "-v", "--tb=no", "-rfEx", "--no-header"],
             cwd=native_cwd(sandbox_root),
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
